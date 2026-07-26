@@ -1,70 +1,73 @@
 import {
+  BadRequestException,
   Body,
   Controller,
-  Res,
+  Post,
   UploadedFile,
   UploadedFiles,
   UseGuards,
   UseInterceptors,
 } from '@nestjs/common';
 import { FileInterceptor, FilesInterceptor } from '@nestjs/platform-express';
-import {
-  ApiBearerAuth,
-  ApiOperation,
-  ApiProduces,
-  ApiTags,
-} from '@nestjs/swagger';
-import { Response } from 'express';
+import { ApiOperation, ApiTags } from '@nestjs/swagger';
 import { JwtAuthGuard } from '~/common/guards';
-import { DefPost } from '~/core/decorator';
-import { DownloadImagesAsZipDto } from './dto/download-images-as-zip.dto';
 import { UploadFileService } from './upload-file.service';
-
-@ApiBearerAuth()
 @ApiTags('UploadFile')
-@Controller('uploadFiles')
+@UseGuards(JwtAuthGuard)
+@Controller('upload-file')
 export class UploadFileController {
   constructor(private readonly service: UploadFileService) {}
 
-  @ApiOperation({ summary: 'Upload single file S3' })
-  @DefPost('upload-single-s3')
-  @UseGuards(JwtAuthGuard)
+  @ApiOperation({ summary: 'Upload single file - tự động phân loại' })
+  @Post('upload-single')
   @UseInterceptors(FileInterceptor('file'))
-  async uploadSingle(
-    @UploadedFile() file: Express.Multer.File,
-    @Body('isHD') isHD?: string,
-  ) {
-    return await this.service.uploadSingle(file, isHD);
+  async uploadSingle(@UploadedFile() file: Express.Multer.File) {
+    return await this.service.uploadSingle(file);
   }
 
-  @ApiOperation({ summary: 'Upload multi file S3' })
-  @DefPost('upload-multi-s3')
-  @UseGuards(JwtAuthGuard)
+  @ApiOperation({ summary: 'Upload multiple files - tự động phân loại' })
+  @Post('upload-multi')
   @UseInterceptors(FilesInterceptor('files'))
-  async uploadFile(@UploadedFiles() files: Array<Express.Multer.File>) {
-    return await this.service.uploadFile(files);
+  async uploadMulti(@UploadedFiles() files: Array<Express.Multer.File>) {
+    if (!files || files.length === 0) {
+      throw new BadRequestException('Danh sách file trống');
+    }
+    return await this.service.uploadMulti(files);
   }
 
-  @ApiOperation({ summary: 'Download images as ZIP file' })
-  @ApiProduces('application/zip')
-  @DefPost('download-images-as-zip', { bodyType: DownloadImagesAsZipDto })
-  async downloadImagesAsZip(
-    @Body() body: DownloadImagesAsZipDto,
-    @Res() res: Response,
-  ) {
-    const result = await this.service.downloadImagesAsZip(body);
+  @ApiOperation({ summary: 'Upload ảnh' })
+  @Post('upload-image')
+  @UseInterceptors(FileInterceptor('file'))
+  async uploadImage(@UploadedFile() file: Express.Multer.File) {
+    return await this.service.uploadImage(file);
+  }
 
-    res.status(200);
-    res.setHeader('Content-Type', 'application/zip');
-    res.setHeader(
-      'Content-Disposition',
-      `attachment; filename="${result.filename}"`,
-    );
-    res.setHeader('Content-Length', result.buffer.length);
-    res.setHeader('Cache-Control', 'no-store');
-    res.setHeader('X-Total-Urls', String(result.totalUrls));
-    res.setHeader('X-Success-Count', String(result.successCount));
-    res.setHeader('X-Skipped-Count', String(result.skippedCount));
-    res.end(result.buffer);
+  @ApiOperation({ summary: 'Upload audio' })
+  @Post('upload-audio')
+  @UseInterceptors(FileInterceptor('file'))
+  async uploadAudio(@UploadedFile() file: Express.Multer.File) {
+    return await this.service.uploadAudio(file);
+  }
+
+  @ApiOperation({ summary: 'Upload document' })
+  @Post('upload-document')
+  @UseInterceptors(FileInterceptor('file'))
+  async uploadDocument(@UploadedFile() file: Express.Multer.File) {
+    return await this.service.uploadDocument(file);
+  }
+
+  @ApiOperation({
+    summary: 'Upload file lên Catbox.moe (miễn phí, không giới hạn)',
+  })
+  @Post('upload-catbox')
+  @UseInterceptors(FileInterceptor('file'))
+  async uploadCatbox(@UploadedFile() file: Express.Multer.File) {
+    return await this.service.uploadCatbox(file);
+  }
+
+  @ApiOperation({ summary: 'Upload từ URL lên Catbox.moe' })
+  @Post('upload-catbox-url')
+  async uploadCatboxUrl(@Body('url') url: string) {
+    return await this.service.uploadToCatboxFromUrl(url);
   }
 }
