@@ -1,0 +1,580 @@
+// ============================================================================
+// DIGITAL SIGNAGE / CMS SCHEMA — Hệ thống quản lý màn hình quảng cáo đa chi nhánh
+// ============================================================================
+// Tổng quan các nhóm bảng:
+//  1. Tổ chức       : companies, branches, departments, employees
+//  2. Auth/RBAC      : users, roles, user_roles, user_tokens
+//  3. Thiết bị        : device_groups, devices, device_credentials,
+//                       device_commands, device_heartbeats, device_content_sync,
+//                       device_pairing_codes, remote_screenshots
+//  4. Nội dung       : medias, layouts, playlists, playlist_items, playlist_targets
+//  5. Phát khẩn cấp   : emergency_broadcasts
+//  6. Giám sát/Audit  : proof_of_plays, action_logs
+//
+// Quy ước chung áp dụng cho hầu hết các bảng:
+//  - id: khoá chính dạng UUID (sinh phía ứng dụng hoặc DB, không lộ số thứ tự)
+//  - createdAt/createdBy, updatedAt/updatedBy: audit trail chuẩn
+//  - isDeleted: soft delete (không xoá vật lý), version: optimistic lock / lịch sử schema record
+
+
+// ---------------------------------------------------------------------------
+// 1. TỔ CHỨC (Organization)
+// ---------------------------------------------------------------------------
+
+Table companies {
+  id uuid [pk, note: 'ID công ty (tenant gốc), mọi dữ liệu trong hệ thống đều gắn với 1 companyId']
+  code varchar(255) [unique, not null, note: 'Mã công ty, dùng để định danh/tra cứu nhanh, không đổi sau khi tạo']
+  name varchar(255) [not null, note: 'Tên công ty hiển thị']
+  address varchar(255) [note: 'Địa chỉ trụ sở chính']
+  phone varchar(20) [note: 'SĐT liên hệ công ty']
+  email varchar(255) [note: 'Email liên hệ công ty']
+  status varchar(50) [not null, default: 'ACTIVE', note: 'Trạng thái hoạt động: ACTIVE / INACTIVE / SUSPENDED...']
+  createdAt timestamptz [not null, note: 'Thời điểm tạo bản ghi']
+  createdBy uuid [note: 'User tạo bản ghi (users.id)']
+  updatedAt timestamptz [note: 'Thời điểm cập nhật gần nhất']
+  updatedBy uuid [note: 'User cập nhật gần nhất']
+  isDeleted boolean [default: false, note: 'Cờ xoá mềm']
+  version text [default: '1.0.0', note: 'Version bản ghi phục vụ optimistic locking / audit']
+
+  Note: 'Bảng gốc đa tenant (multi-company). Mọi bảng có companyId/companyId đều thuộc phạm vi 1 công ty này.'
+}
+
+Table branches {
+  id uuid [pk, note: 'ID chi nhánh']
+  companyId uuid [not null, note: 'Công ty sở hữu chi nhánh -> companies.id']
+  code varchar(255) [unique, not null, note: 'Mã chi nhánh, duy nhất toàn hệ thống']
+  name varchar(255) [not null, note: 'Tên chi nhánh hiển thị']
+  address text [note: 'Địa chỉ chi nhánh, dùng cho việc lắp đặt/bảo trì thiết bị tại chỗ']
+  phone varchar(20) [note: 'SĐT liên hệ chi nhánh']
+  timezone varchar(50) [not null, default: 'Asia/Ho_Chi_Minh', note: 'Múi giờ chi nhánh, dùng để tính lịch phát playlist (start_time/end_time) theo giờ địa phương']
+  createdAt timestamptz [not null]
+  createdBy uuid
+  updatedAt timestamptz
+  updatedBy uuid
+  isDeleted boolean [default: false]
+  version text [default: '1.0.0']
+
+  Note: 'Chi nhánh vật lý — nơi lắp đặt màn hình (devices) và là đơn vị gán lịch phát (playlist_targets), phát khẩn cấp (emergency_broadcasts) theo phạm vi chi nhánh.'
+}
+
+Table departments {
+  id uuid [pk, note: 'ID phòng ban']
+  code varchar(255) [unique, not null, note: 'Mã phòng ban']
+  name varchar(255) [not null, note: 'Tên phòng ban']
+  description text [note: 'Mô tả chức năng phòng ban']
+  companyId uuid [not null, note: 'Công ty sở hữu -> companies.id']
+  branchId uuid [note: 'Chi nhánh trực thuộc (nếu phòng ban gắn tại 1 chi nhánh cụ thể) -> branches.id']
+  parentDepartmentId uuid [note: 'Phòng ban cha, dùng để dựng cây tổ chức phân cấp -> departments.id (tự tham chiếu)']
+  createdAt timestamptz [not null]
+  createdBy uuid
+  updatedAt timestamptz
+  updatedBy uuid
+  isDeleted boolean [default: false]
+  version text [default: '1.0.0']
+
+  Note: 'Cây phòng ban nội bộ công ty. Chủ yếu phục vụ quản lý nhân sự (employees), không tham gia trực tiếp vào luồng phát nội dung.'
+}
+
+Table employees {
+  id uuid [pk, note: 'ID nhân viên (hồ sơ nhân sự, khác với users là tài khoản đăng nhập)']
+  code varchar(50) [unique, not null, note: 'Mã nhân viên']
+  fullName varchar(100) [not null, note: 'Họ tên đầy đủ']
+  email varchar(100) [note: 'Email nhân viên']
+  phone varchar(20) [note: 'SĐT nhân viên']
+  position varchar(100) [note: 'Chức danh/vị trí công việc']
+  gender varchar(10) [note: 'Giới tính']
+  dateOfBirth date [note: 'Ngày sinh']
+  hireDate date [note: 'Ngày vào làm']
+  terminationDate date [note: 'Ngày nghỉ việc (null nếu đang làm việc)']
+  avatarUrl text [note: 'Link ảnh đại diện']
+  status varchar(50) [not null, default: 'ACTIVE', note: 'Trạng thái nhân sự: ACTIVE / ON_LEAVE / TERMINATED...']
+  companyId uuid [not null, note: '-> companies.id']
+  branchId uuid [note: 'Chi nhánh làm việc -> branches.id']
+  departmentId uuid [note: 'Phòng ban trực thuộc -> departments.id']
+  createdAt timestamptz [not null]
+  createdBy uuid
+  updatedAt timestamptz
+  updatedBy uuid
+  isDeleted boolean [default: false]
+  version text [default: '1.0.0']
+
+  Note: 'Hồ sơ nhân sự. 1 employee có thể (nhưng không bắt buộc) có 1 tài khoản đăng nhập tương ứng trong users.'
+}
+
+
+// ---------------------------------------------------------------------------
+// 2. AUTH / RBAC (tài khoản đăng nhập web admin, KHÔNG phải thiết bị)
+// ---------------------------------------------------------------------------
+
+Table users {
+  id uuid [pk, note: 'ID tài khoản đăng nhập (admin/nhân viên vận hành CMS)']
+  companyId uuid [not null, note: '-> companies.id, xác định phạm vi dữ liệu user được thao tác']
+  branchId uuid [note: 'Chi nhánh mặc định của user (nếu user chỉ quản lý 1 chi nhánh) -> branches.id']
+  username varchar(255) [unique, not null, note: 'Tên đăng nhập, duy nhất toàn hệ thống']
+  password varchar(255) [not null, note: 'Mật khẩu đã hash (bcrypt/argon2...), KHÔNG lưu plaintext']
+  full_name varchar(100) [note: 'Họ tên hiển thị']
+  email varchar(100) [note: 'Email liên hệ / khôi phục mật khẩu']
+  phone varchar(20) [note: 'SĐT liên hệ']
+  status varchar(50) [not null, default: 'ACTIVE', note: 'Trạng thái tài khoản: ACTIVE / LOCKED / DISABLED']
+  is_admin boolean [default: false, note: 'Cờ super-admin, bỏ qua kiểm tra RBAC chi tiết nếu true']
+  last_login_at timestamptz [note: 'Lần đăng nhập gần nhất']
+  device_name varchar(255) [note: 'Tên thiết bị (máy tính/điện thoại) user dùng để đăng nhập gần nhất — phục vụ audit đăng nhập, KHÔNG liên quan tới bảng devices (màn hình signage)']
+  device_model varchar(255) [note: 'Model thiết bị đăng nhập gần nhất']
+  employeeId uuid [note: 'Liên kết hồ sơ nhân sự tương ứng -> employees.id (có thể null nếu là tài khoản kỹ thuật/hệ thống)']
+  createdAt timestamptz [not null]
+  createdBy uuid
+  updatedAt timestamptz
+  updatedBy uuid
+  isDeleted boolean [default: false]
+  version text [default: '1.0.0']
+
+  Note: 'Tài khoản người dùng đăng nhập web admin để quản trị nội dung/thiết bị. Không dùng để xác thực thiết bị signage (xem device_credentials).'
+}
+
+Table roles {
+  id uuid [pk, note: 'ID vai trò']
+  companyId uuid [not null, note: '-> companies.id, role scope theo từng công ty']
+  code varchar(255) [not null, note: 'Mã vai trò, duy nhất trong phạm vi 1 company (xem unique index bên dưới)']
+  name varchar(255) [not null, note: 'Tên vai trò hiển thị']
+  description text [note: 'Mô tả vai trò']
+  role_stringify text [note: 'Chuỗi serialize toàn bộ cấu hình quyền của role (JSON string) để cache/so sánh nhanh']
+  lst_path_api_access text [note: 'Danh sách path API được phép truy cập, dạng chuỗi phân tách (whitelist)']
+  lst_path_api_no_access text [note: 'Danh sách path API bị chặn, dạng chuỗi phân tách (blacklist), thường override whitelist']
+  createdAt timestamptz [not null]
+  createdBy uuid
+  updatedAt timestamptz
+  updatedBy uuid
+  isDeleted boolean [default: false]
+  version text [default: '1.0.0']
+  indexes {
+    (companyId, code) [unique, note: 'Mã role không được trùng trong cùng 1 công ty']
+  }
+
+  Note: 'Định nghĩa vai trò/nhóm quyền theo từng công ty. Việc kiểm soát quyền API dựa trên lst_path_api_access/lst_path_api_no_access thay vì mô hình permission dạng bảng riêng.'
+}
+
+Table user_roles {
+  id uuid [pk, note: 'ID bản ghi gán vai trò']
+  userId uuid [not null, note: '-> users.id']
+  roleId uuid [not null, note: '-> roles.id']
+  is_active boolean [default: true, note: 'Cho phép tạm ngưng 1 role của user mà không cần xoá bản ghi gán quyền']
+  assigned_date timestamptz [note: 'Ngày gán vai trò']
+  note text [note: 'Ghi chú lý do gán quyền (tự do nhập)']
+  createdAt timestamptz [not null]
+  createdBy uuid
+  updatedAt timestamptz
+  updatedBy uuid
+  isDeleted boolean [default: false]
+  version text [default: '1.0.0']
+  indexes {
+    (userId, roleId) [unique, note: '1 user không được gán trùng 1 role nhiều lần']
+  }
+
+  Note: 'Bảng trung gian many-to-many giữa users và roles. 1 user có thể có nhiều role, quyền hiệu lực là hợp (union) các role đang is_active.'
+}
+
+Table user_tokens {
+  id uuid [pk, note: 'ID phiên đăng nhập']
+  userId uuid [not null, note: '-> users.id']
+  access_token text [note: 'Access token cấp cho phiên đăng nhập web admin']
+  refresh_token text [note: 'Refresh token để cấp lại access_token khi hết hạn']
+  ip_address text [note: 'IP tại thời điểm đăng nhập/refresh']
+  client_type varchar(100) [note: 'Loại client đăng nhập: WEB / MOBILE_ADMIN...']
+  tokenId varchar(100) [note: 'Định danh token (jti) để hỗ trợ thu hồi/blacklist theo từng phiên']
+  note text [note: 'Ghi chú thêm về phiên đăng nhập']
+  createdAt timestamptz [not null]
+  createdBy uuid
+  updatedAt timestamptz
+  updatedBy uuid
+  isDeleted boolean [default: false]
+  version text [default: '1.0.0']
+
+  Note: 'Token phiên đăng nhập của USER (web admin). Khác hoàn toàn với device_credentials (token của thiết bị signage).'
+}
+
+
+// ---------------------------------------------------------------------------
+// 3. THIẾT BỊ (Device fleet management)
+// ---------------------------------------------------------------------------
+
+Table device_groups {
+  id uuid [pk, note: 'ID nhóm thiết bị']
+  branchId uuid [not null, note: 'Chi nhánh chứa nhóm thiết bị này -> branches.id']
+  name varchar(100) [not null, note: 'Tên nhóm, VD: "Màn hình sảnh chờ", "Màn hình quầy thu ngân"']
+  description text [note: 'Mô tả nhóm thiết bị']
+  createdAt timestamptz [not null]
+  createdBy uuid
+  updatedAt timestamptz
+  updatedBy uuid
+  isDeleted boolean [default: false]
+  version text [default: '1.0.0']
+
+  Note: 'Gom nhóm nhiều devices trong cùng 1 chi nhánh để gán lịch phát (playlist_targets) hoặc phát khẩn cấp (emergency_broadcasts) hàng loạt thay vì từng thiết bị lẻ.'
+}
+
+Table devices {
+  id uuid [pk, note: 'ID thiết bị (màn hình signage)']
+  branchId uuid [not null, note: 'Chi nhánh lắp đặt -> branches.id']
+  groupId uuid [note: 'Nhóm thiết bị (tuỳ chọn) -> device_groups.id']
+  name varchar(100) [not null, note: 'Tên hiển thị của thiết bị, VD: "Màn hình cửa chính"']
+  device_code varchar(100) [unique, not null, note: 'Mã định danh vật lý duy nhất của thiết bị (serial/MAC-based), dùng để nhận diện khi thiết bị reset app']
+  os_type varchar(100) [note: 'Hệ điều hành: ANDROID / TIZEN / WEBOS...']
+  app_version varchar(20) [note: 'Version app player đang chạy trên thiết bị']
+  ip_address varchar(45) [note: 'IP hiện tại của thiết bị (hỗ trợ IPv6 nên length 45)']
+  screen_resolution varchar(20) [note: 'Độ phân giải màn hình, VD: 1920x1080']
+  orientation varchar(100) [not null, default: 'LANDSCAPE', note: 'Hướng hiển thị: LANDSCAPE / PORTRAIT — phải khớp với layouts.orientation của playlist được phát']
+  status varchar(100) [not null, default: 'PENDING_ACTIVATION', note: 'Trạng thái vòng đời: PENDING_ACTIVATION (đã pair, chờ kích hoạt) / ACTIVE / INACTIVE / MAINTENANCE']
+  last_ping_at timestamptz [note: 'Thời điểm heartbeat gần nhất, dùng để xác định online/offline trên dashboard giám sát']
+  activated_at timestamptz [note: 'Thời điểm thiết bị được kích hoạt lần đầu']
+  createdAt timestamptz [not null]
+  createdBy uuid
+  updatedAt timestamptz
+  updatedBy uuid
+  isDeleted boolean [default: false]
+  version text [default: '1.0.0']
+
+  Note: 'Bảng trung tâm của phân hệ thiết bị — mọi hoạt động giám sát/điều khiển/đồng bộ/phát nội dung đều xoay quanh devices.id.'
+}
+
+Table device_credentials {
+  id uuid [pk, note: 'ID bản ghi credential']
+  deviceId uuid [unique, not null, note: '1-1 với devices.id — mỗi thiết bị chỉ có 1 bộ credential hiện hành']
+  access_token_hash varchar(255) [not null, note: 'Hash của access token thiết bị dùng xác thực API — token gốc plaintext chỉ trả 1 lần lúc pairing, không lưu lại']
+  refresh_token_hash varchar(255) [note: 'Hash của refresh token']
+  token_expires_at timestamptz [note: 'Thời điểm access token hết hạn']
+  rotated_at timestamptz [note: 'Lần xoay vòng (rotate) token gần nhất, phục vụ bảo mật định kỳ hoặc khi nghi ngờ lộ token']
+  createdAt timestamptz [not null]
+  createdBy uuid
+  updatedAt timestamptz
+  updatedBy uuid
+  isDeleted boolean [default: false]
+  version text [default: '1.0.0']
+
+  Note: 'Lưu trữ (dạng hash) thông tin xác thực dùng riêng cho thiết bị gọi API — tách biệt khỏi user_tokens của tài khoản người dùng.'
+}
+
+Table device_commands {
+  id uuid [pk, note: 'ID lệnh điều khiển từ xa']
+  deviceId uuid [not null, note: 'Thiết bị nhận lệnh -> devices.id']
+  command_type varchar(50) [not null, note: 'Loại lệnh: REBOOT / TAKE_SCREENSHOT / CLEAR_CACHE / UPDATE_APP / SYNC_CONTENT...']
+  payload_json jsonb [note: 'Tham số chi tiết đi kèm lệnh (tuỳ theo command_type)']
+  status varchar(50) [not null, default: 'PENDING', note: 'Vòng đời lệnh: PENDING (chờ device lấy) -> SENT -> SUCCESS/FAILED']
+  sent_at timestamptz [note: 'Thời điểm server gửi/thiết bị lấy lệnh']
+  acked_at timestamptz [note: 'Thời điểm thiết bị xác nhận đã thực thi xong']
+  failed_reason text [note: 'Lý do thất bại nếu status = FAILED']
+  createdAt timestamptz [not null]
+  createdBy uuid
+  updatedAt timestamptz
+  updatedBy uuid
+  isDeleted boolean [default: false]
+  version text [default: '1.0.0']
+
+  Note: 'Hàng đợi lệnh điều khiển từ xa (remote command queue) theo mô hình pull: thiết bị định kỳ poll các lệnh PENDING của chính nó rồi ack kết quả.'
+}
+
+Table device_heartbeats {
+  id uuid [pk, note: 'ID bản ghi heartbeat']
+  deviceId uuid [not null, note: '-> devices.id']
+  cpu_usage decimal(5,2) [note: '% sử dụng CPU tại thời điểm gửi']
+  ram_usage decimal(5,2) [note: '% sử dụng RAM']
+  storage_free_mb int [note: 'Dung lượng lưu trữ còn trống (MB) — cảnh báo khi thiết bị sắp đầy bộ nhớ do cache media']
+  temperature decimal(5,2) [note: 'Nhiệt độ thiết bị (°C), cảnh báo quá nhiệt']
+  app_version varchar(20) [note: 'Version app tại thời điểm gửi (đối chiếu với devices.app_version)']
+  network_type varchar(20) [note: 'Loại kết nối mạng: WIFI / ETHERNET / 4G...']
+  createdAt timestamptz [not null, note: 'Thời điểm ghi nhận heartbeat — dùng dựng biểu đồ sức khoẻ thiết bị theo thời gian']
+  createdBy uuid
+  updatedAt timestamptz
+  updatedBy uuid
+  isDeleted boolean [default: false]
+  version text [default: '1.0.0']
+
+  Note: 'Log định kỳ tình trạng phần cứng/hệ thống của thiết bị. Bảng ghi liên tục -> nên cân nhắc partition/archive theo thời gian khi dữ liệu lớn.'
+}
+
+Table device_content_sync {
+  id uuid [pk, note: 'ID bản ghi đồng bộ nội dung']
+  deviceId uuid [not null, note: '-> devices.id']
+  mediaId uuid [not null, note: '-> medias.id']
+  local_checksum varchar(64) [note: 'Checksum file media hiện đang lưu local trên thiết bị — so với medias.checksum để biết có cần tải lại không']
+  sync_status varchar(50) [not null, default: 'PENDING', note: 'PENDING (chờ tải) -> DOWNLOADING -> SUCCESS / FAILED']
+  synced_at timestamptz [note: 'Thời điểm đồng bộ thành công gần nhất']
+  failed_reason text [note: 'Lý do lỗi nếu tải/đồng bộ thất bại']
+  createdAt timestamptz [not null]
+  createdBy uuid
+  updatedAt timestamptz
+  updatedBy uuid
+  isDeleted boolean [default: false]
+  version text [default: '1.0.0']
+  indexes {
+    (deviceId, mediaId) [unique, note: 'Mỗi thiết bị chỉ có 1 trạng thái đồng bộ cho 1 media']
+  }
+
+  Note: 'Trạng thái cache nội dung offline trên từng thiết bị — cho phép thiết bị phát được ngay cả khi mất mạng tạm thời, miễn media đã sync SUCCESS trước đó.'
+}
+
+Table device_pairing_codes {
+  id uuid [pk, note: 'ID bản ghi mã ghép nối']
+  code varchar(10) [unique, not null, note: 'Mã ngắn hiển thị trên màn hình thiết bị để admin nhập khi ghép nối']
+  device_hint_code varchar(100) [note: 'Mã gợi ý/định danh tạm do thiết bị tự sinh trước khi có devices.id chính thức']
+  branchId uuid [note: 'Chi nhánh admin chọn khi thực hiện ghép nối -> branches.id']
+  deviceId uuid [note: 'Thiết bị được tạo ra sau khi ghép nối thành công -> devices.id (null cho tới khi pairing xong)']
+  status varchar(50) [not null, default: 'PENDING', note: 'PENDING (đang chờ nhập) -> USED (đã ghép nối) / EXPIRED']
+  expires_at timestamptz [not null, note: 'Thời điểm mã hết hạn — mã pairing chỉ có hiệu lực trong thời gian ngắn để tránh dò mã']
+  used_at timestamptz [note: 'Thời điểm mã được sử dụng để ghép nối thành công']
+  createdAt timestamptz [not null]
+  createdBy uuid
+  updatedAt timestamptz
+  updatedBy uuid
+  isDeleted boolean [default: false]
+  version text [default: '1.0.0']
+
+  Note: 'Cơ chế one-time pairing code, tương tự flow "Enter this code on your TV" — cầu nối để 1 thiết bị mới chưa xác thực trở thành 1 bản ghi devices chính thức.'
+}
+
+Table remote_screenshots {
+  id uuid [pk, note: 'ID bản ghi screenshot']
+  deviceId uuid [not null, note: '-> devices.id']
+  image_url text [note: 'Link ảnh chụp màn hình thiết bị tại thời điểm thực thi lệnh TAKE_SCREENSHOT']
+  createdAt timestamptz [not null, note: 'Thời điểm chụp']
+  createdBy uuid
+  updatedAt timestamptz
+  updatedBy uuid
+  isDeleted boolean [default: false]
+  version text [default: '1.0.0']
+
+  Note: 'Lưu kết quả của lệnh chụp màn hình từ xa (device_commands.command_type = TAKE_SCREENSHOT) — phục vụ kiểm tra nội dung thực tế đang hiển thị trên thiết bị.'
+}
+
+
+// ---------------------------------------------------------------------------
+// 4. NỘI DUNG (Content & scheduling)
+// ---------------------------------------------------------------------------
+
+Table layouts {
+  id uuid [pk, note: 'ID bố cục màn hình']
+  companyId uuid [not null, note: '-> companies.id']
+  name varchar(100) [not null, note: 'Tên layout, VD: "Full màn hình", "Chia đôi ngang"']
+  orientation varchar(50) [not null, default: 'LANDSCAPE', note: 'Hướng layout: LANDSCAPE / PORTRAIT — phải khớp devices.orientation của thiết bị áp dụng']
+  zones_json jsonb [not null, note: 'Định nghĩa các vùng (zone) trên màn hình: id vùng, toạ độ x/y, width/height (%) — mỗi playlist_items.zoneId tham chiếu tới 1 zone id trong đây']
+  createdAt timestamptz [not null]
+  createdBy uuid
+  updatedAt timestamptz
+  updatedBy uuid
+  isDeleted boolean [default: false]
+  version text [default: '1.0.0']
+
+  Note: 'Mẫu bố cục chia màn hình thành nhiều vùng hiển thị độc lập (multi-zone signage). 1 layout được dùng lại cho nhiều playlists.'
+}
+
+Table playlists {
+  id uuid [pk, note: 'ID danh sách phát']
+  companyId uuid [not null, note: '-> companies.id']
+  layoutId uuid [not null, note: 'Layout áp dụng cho playlist này -> layouts.id']
+  name varchar(100) [not null, note: 'Tên playlist']
+  approval_status varchar(50) [not null, default: 'DRAFT', note: 'Quy trình duyệt nội dung: DRAFT -> PENDING -> APPROVED / REJECTED. Chỉ playlist APPROVED mới được gán vào playlist_targets để phát thực tế']
+  approved_by uuid [note: 'User đã duyệt -> users.id']
+  approved_at timestamptz [note: 'Thời điểm duyệt']
+  createdAt timestamptz [not null]
+  createdBy uuid
+  updatedAt timestamptz
+  updatedBy uuid
+  isDeleted boolean [default: false]
+  version text [default: '1.0.0']
+
+  Note: 'Danh sách phát gắn với 1 layout cụ thể. Nội dung thực tế của playlist nằm ở playlist_items; lịch/đối tượng phát nằm ở playlist_targets.'
+}
+
+Table playlist_items {
+  id uuid [pk, note: 'ID mục nội dung trong playlist']
+  playlistId uuid [not null, note: '-> playlists.id']
+  mediaId uuid [not null, note: 'Media được phát -> medias.id']
+  zoneId varchar(50) [not null, note: 'Vùng hiển thị trong layout của playlist (tham chiếu logic tới 1 key trong layouts.zones_json, không phải FK DB)']
+  sort_order int [not null, note: 'Thứ tự phát của media này trong cùng 1 zone (các media trong cùng zone phát tuần tự theo thứ tự này)']
+  display_duration int [not null, note: 'Thời lượng hiển thị (giây) của media này trước khi chuyển sang item kế tiếp trong zone']
+  createdAt timestamptz [not null]
+  createdBy uuid
+  updatedAt timestamptz
+  updatedBy uuid
+  isDeleted boolean [default: false]
+  version text [default: '1.0.0']
+
+  Note: 'Chi tiết nội dung của 1 playlist: media nào phát ở zone nào, theo thứ tự và thời lượng nào.'
+}
+
+Table playlist_targets {
+  id uuid [pk, note: 'ID bản ghi gán lịch phát']
+  playlistId uuid [not null, note: 'Playlist được gán lịch -> playlists.id']
+  target_type varchar(50) [not null, note: 'Phạm vi áp dụng: DEVICE / BRANCH / DEVICE_GROUP — quyết định cột nào trong 3 cột deviceId/branchId/device_groupId có giá trị']
+  deviceId uuid [note: 'Chỉ có giá trị khi target_type = DEVICE -> devices.id']
+  branchId uuid [note: 'Chỉ có giá trị khi target_type = BRANCH -> branches.id']
+  device_groupId uuid [note: 'Chỉ có giá trị khi target_type = DEVICE_GROUP -> device_groups.id']
+  start_date date [not null, note: 'Ngày bắt đầu hiệu lực lịch phát']
+  end_date date [not null, note: 'Ngày kết thúc hiệu lực lịch phát']
+  start_time time [not null, default: '00:00:00', note: 'Giờ bắt đầu phát trong ngày (theo timezone của branches.timezone)']
+  end_time time [not null, default: '23:59:59', note: 'Giờ kết thúc phát trong ngày']
+  repeat_days varchar(20) [not null, note: 'Các ngày trong tuần áp dụng lịch lặp, VD: "1,2,3,4,5" (Thứ 2 - Thứ 6)']
+  priority int [not null, default: 1, note: 'Độ ưu tiên khi nhiều playlist_targets cùng khớp điều kiện tại 1 thời điểm cho cùng 1 thiết bị — số lớn hơn thắng (hoặc theo quy ước hệ thống)']
+  is_active boolean [not null, default: true, note: 'Bật/tắt nhanh 1 lịch phát mà không cần xoá bản ghi']
+  createdAt timestamptz [not null]
+  createdBy uuid
+  updatedAt timestamptz
+  updatedBy uuid
+  isDeleted boolean [default: false]
+  version text [default: '1.0.0']
+
+  Note: 'Bảng lập lịch — quyết định playlist nào phát ở đâu (thiết bị/chi nhánh/nhóm), trong khung thời gian nào. Đây là bảng thiết bị sẽ query khi khởi động để biết cần phát gì.'
+}
+
+Table medias {
+  id uuid [pk, note: 'ID file media']
+  companyId uuid [not null, note: '-> companies.id']
+  name varchar(255) [not null, note: 'Tên file/nội dung hiển thị trong thư viện media']
+  file_url text [not null, note: 'Đường dẫn (CDN/storage) để tải file gốc']
+  file_type varchar(50) [not null, note: 'Loại file: IMAGE / VIDEO']
+  file_size bigint [not null, note: 'Dung lượng file (byte)']
+  duration int [not null, default: 0, note: 'Thời lượng gốc của file (giây), áp dụng với video; ảnh mặc định 0 và dùng display_duration của playlist_items để quyết định thời gian hiển thị']
+  checksum varchar(64) [note: 'Checksum (MD5/SHA) nội dung file — dùng để thiết bị đối chiếu với device_content_sync.local_checksum, xác định có cần tải lại không']
+  createdAt timestamptz [not null]
+  createdBy uuid
+  updatedAt timestamptz
+  updatedBy uuid
+  isDeleted boolean [default: false]
+  version text [default: '1.0.0']
+
+  Note: 'Thư viện media dùng chung trong công ty — 1 media có thể được tái sử dụng ở nhiều playlist_items và emergency_broadcasts khác nhau.'
+}
+
+
+// ---------------------------------------------------------------------------
+// 5. PHÁT KHẨN CẤP (Emergency override)
+// ---------------------------------------------------------------------------
+
+Table emergency_broadcasts {
+  id uuid [pk, note: 'ID bản tin khẩn cấp']
+  companyId uuid [not null, note: '-> companies.id']
+  mediaId uuid [not null, note: 'Media/hình ảnh phát khẩn cấp -> medias.id']
+  target_type varchar(50) [not null, note: 'Phạm vi áp dụng: DEVICE / BRANCH / DEVICE_GROUP, tương tự playlist_targets.target_type']
+  deviceId uuid [note: 'Chỉ có giá trị khi target_type = DEVICE -> devices.id']
+  branchId uuid [note: 'Chỉ có giá trị khi target_type = BRANCH -> branches.id']
+  device_groupId uuid [note: 'Chỉ có giá trị khi target_type = DEVICE_GROUP -> device_groups.id']
+  message text [note: 'Nội dung thông báo văn bản đi kèm (nếu có), hiển thị chồng lên hoặc cùng media']
+  starts_at timestamptz [not null, default: `CURRENT_TIMESTAMP`, note: 'Thời điểm bắt đầu phát khẩn cấp']
+  expires_at timestamptz [not null, note: 'Thời điểm hết hiệu lực — sau mốc này thiết bị tự động quay lại phát playlist bình thường']
+  is_active boolean [not null, default: true, note: 'Cho phép huỷ khẩn cấp thủ công trước expires_at bằng cách set false']
+  createdAt timestamptz [not null]
+  createdBy uuid
+  updatedAt timestamptz
+  updatedBy uuid
+  isDeleted boolean [default: false]
+  version text [default: '1.0.0']
+
+  Note: 'Nội dung override khẩn cấp (cảnh báo cháy nổ, thông báo khẩn...) — có độ ưu tiên cao nhất, đè lên playlist đang phát bình thường trên các thiết bị/chi nhánh/nhóm mục tiêu trong khoảng starts_at-expires_at.'
+}
+
+
+// ---------------------------------------------------------------------------
+// 6. GIÁM SÁT & AUDIT
+// ---------------------------------------------------------------------------
+
+Table proof_of_plays {
+  id uuid [pk, note: 'ID bản ghi bằng chứng đã phát']
+  deviceId uuid [not null, note: 'Thiết bị đã phát -> devices.id']
+  mediaId uuid [not null, note: 'Media đã phát -> medias.id']
+  playlistId uuid [note: 'Playlist chứa media này tại thời điểm phát (có thể null nếu phát ngoài playlist, VD: emergency) -> playlists.id']
+  played_at timestamptz [not null, note: 'Thời điểm thực tế bắt đầu phát']
+  duration_served int [not null, note: 'Thời lượng thực tế đã phát (giây) — dùng để phát hiện phát thiếu/bị gián đoạn so với display_duration dự kiến']
+  status varchar(50) [not null, default: 'SUCCESS', note: 'Kết quả phát: SUCCESS / FAILED / INTERRUPTED']
+  createdAt timestamptz [not null]
+  createdBy uuid
+  updatedAt timestamptz
+  updatedBy uuid
+  isDeleted boolean [default: false]
+  version text [default: '1.0.0']
+
+  Note: 'Log "bằng chứng đã phát" (Proof of Play) do thiết bị báo cáo sau mỗi lượt phát — dùng đối soát báo cáo cho khách hàng/đối tác quảng cáo và kiểm tra SLA vận hành. Bảng ghi liên tục, khối lượng lớn -> nên cân nhắc archive/partition theo thời gian.'
+}
+
+Table action_logs {
+  id uuid [pk, note: 'ID bản ghi log hành động']
+  created_by_code varchar(255) [note: 'Mã định danh người/hệ thống thực hiện hành động (snapshot tại thời điểm log, độc lập với bảng users để không mất dữ liệu nếu user bị xoá)']
+  created_name varchar(250) [not null, note: 'Tên người/hệ thống thực hiện hành động (snapshot)']
+  created_note varchar(500) [note: 'Ghi chú thêm về hành động']
+  action_type varchar(255) [note: 'Loại hành động: CREATE / UPDATE / DELETE / APPROVE / ACTIVATE_DEVICE...']
+  functionId varchar(36) [not null, note: 'ID của đối tượng bị tác động (VD: playlists.id, devices.id...)']
+  function_type varchar(36) [not null, note: 'Loại đối tượng bị tác động, VD: "PLAYLIST", "DEVICE", "USER" — kết hợp với functionId để xác định duy nhất 1 bản ghi nghiệp vụ']
+  data_old jsonb [note: 'Snapshot dữ liệu trước khi thay đổi']
+  data_new jsonb [note: 'Snapshot dữ liệu sau khi thay đổi']
+  ip_address varchar(45) [note: 'IP nguồn thực hiện hành động']
+  description text [note: 'Mô tả chi tiết hành động']
+  createdAt timestamptz [not null, note: 'Thời điểm xảy ra hành động']
+  createdBy uuid
+  updatedAt timestamptz
+  updatedBy uuid
+  isDeleted boolean [default: false]
+  version text [default: '1.0.0']
+  indexes {
+    (function_type, functionId) [note: 'Tra cứu nhanh toàn bộ lịch sử thay đổi của 1 đối tượng nghiệp vụ cụ thể']
+  }
+
+  Note: 'Nhật ký audit chung cho toàn hệ thống, dùng function_type + functionId làm khoá nghiệp vụ (polymorphic reference) thay vì FK cứng tới từng bảng, cho phép log mọi loại đối tượng bằng 1 bảng duy nhất.'
+}
+
+
+// ============================================================================
+// QUAN HỆ (Refs)
+// ============================================================================
+
+Ref: companies.id < branches.companyId
+Ref: companies.id < departments.companyId
+Ref: companies.id < employees.companyId
+Ref: companies.id < users.companyId
+Ref: companies.id < roles.companyId
+Ref: companies.id < medias.companyId
+Ref: companies.id < layouts.companyId
+Ref: companies.id < playlists.companyId
+Ref: companies.id < emergency_broadcasts.companyId
+
+Ref: branches.id < departments.branchId
+Ref: branches.id < employees.branchId
+Ref: branches.id < users.branchId
+Ref: branches.id < device_groups.branchId
+Ref: branches.id < devices.branchId
+Ref: branches.id < device_pairing_codes.branchId
+Ref: branches.id < playlist_targets.branchId
+Ref: branches.id < emergency_broadcasts.branchId
+
+Ref: departments.id < employees.departmentId
+Ref: departments.id < departments.parentDepartmentId
+
+Ref: employees.id < users.employeeId
+
+Ref: users.id < user_roles.userId
+Ref: users.id < user_tokens.userId
+Ref: users.id < playlists.approved_by
+
+Ref: roles.id < user_roles.roleId
+
+Ref: device_groups.id < devices.groupId
+Ref: device_groups.id < playlist_targets.device_groupId
+Ref: device_groups.id < emergency_broadcasts.device_groupId
+
+Ref: devices.id < device_credentials.deviceId
+Ref: devices.id < device_commands.deviceId
+Ref: devices.id < device_heartbeats.deviceId
+Ref: devices.id < remote_screenshots.deviceId
+Ref: devices.id < device_content_sync.deviceId
+Ref: devices.id < playlist_targets.deviceId
+Ref: devices.id < emergency_broadcasts.deviceId
+Ref: devices.id < proof_of_plays.deviceId
+Ref: devices.id < device_pairing_codes.deviceId
+
+Ref: medias.id < playlist_items.mediaId
+Ref: medias.id < device_content_sync.mediaId
+Ref: medias.id < emergency_broadcasts.mediaId
+Ref: medias.id < proof_of_plays.mediaId
+
+Ref: playlists.id < playlist_items.playlistId
+Ref: playlists.id < playlist_targets.playlistId
+Ref: playlists.id < proof_of_plays.playlistId
+
+Ref: layouts.id < playlists.layoutId

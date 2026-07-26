@@ -1,0 +1,15 @@
+export const PERMISSION_ACTION = {
+  Created: 'isCreated',
+  Viewed: 'isViewed',
+  Edited: 'isEdited',
+  Deleted: 'isDeleted',
+  Deactivated: 'isDeactivated',
+  Activated: 'isActivated',
+  Export: 'isExport',
+  Import: 'isImport',
+  Approved: 'isApproved',
+  SentApproved: 'isSentApproved',
+  Reject: 'isReject',
+  Assign: 'isAssign',
+  All: 'isAll',
+};
