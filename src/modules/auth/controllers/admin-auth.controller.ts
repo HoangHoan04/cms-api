@@ -23,8 +23,15 @@ export class AdminAuthController {
     const userAgent = req.headers['user-agent'] || '';
     const tokenId = req.headers['tokenid'] || '';
     const ipAddress = req.ip || req.connection?.remoteAddress || '';
-    const result = await this.service.login(data, userAgent, tokenId, ipAddress);
-    const lstPermission = await this.roleService.loadRoleFlattenByUser(result.user.id);
+    const result = await this.service.login(
+      data,
+      userAgent,
+      tokenId,
+      ipAddress,
+    );
+    const lstPermission = await this.roleService.loadRoleFlattenByUser(
+      result.user.id,
+    );
     return { ...result, lstPermission };
   }
 

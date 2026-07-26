@@ -2,7 +2,6 @@ import dayjs from 'dayjs';
 import timezone from 'dayjs/plugin/timezone';
 import utc from 'dayjs/plugin/utc';
 
-// Viết hàm với tham số là từ 0 -> 6 trả về thứ trong tuần
 const getDayOfWeek = (day: number, locale: string = 'vi') => {
   const days = {
     vi: [
@@ -27,7 +26,6 @@ const getDayOfWeek = (day: number, locale: string = 'vi') => {
   return days[locale][day];
 };
 
-// Viết hàm với tham số là từ 0 -> 11 trả về tháng trong năm
 const getMonthOfYear = (month: number, locale: string = 'vi') => {
   const months = {
     vi: [

@@ -45,7 +45,6 @@ export class DeviceCommandEntity extends BaseEntity {
   @Column({ type: 'text', nullable: true, name: 'failedReason' })
   failedReason?: string;
 
-  // Relationships
   @ManyToOne(() => DeviceEntity, (device) => device.commands, {
     onDelete: 'CASCADE',
   })

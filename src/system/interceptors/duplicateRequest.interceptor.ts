@@ -34,11 +34,8 @@ export class DuplicateRequestInterceptor implements NestInterceptor {
       'pagination',
       'detail',
       'find',
-      'report',
       'select-box',
       'get',
-      '/list',
-      '/by-',
     ];
     const isWhiteRoute = arrWhiteRoute.some((c) => url.includes(c));
 

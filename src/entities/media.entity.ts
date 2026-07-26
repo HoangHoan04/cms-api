@@ -38,7 +38,6 @@ export class MediaEntity extends BaseEntity {
   @Column({ type: 'varchar', length: 64, nullable: true, name: 'checksum' })
   checksum?: string;
 
-  // Relationships
   @ManyToOne(() => CompanyEntity, (company) => company.medias, {
     onDelete: 'CASCADE',
   })

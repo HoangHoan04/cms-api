@@ -41,7 +41,6 @@ export class PlaylistEntity extends BaseEntity {
   @Column({ type: 'timestamptz', nullable: true, name: 'approvedAt' })
   approvedAt?: Date;
 
-  // Relationships
   @ManyToOne(() => CompanyEntity, (company) => company.playlists, {
     onDelete: 'CASCADE',
   })

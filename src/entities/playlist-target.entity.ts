@@ -81,7 +81,6 @@ export class PlaylistTargetEntity extends BaseEntity {
   })
   isActive: boolean;
 
-  // Relationships
   @ManyToOne(() => PlaylistEntity, (playlist) => playlist.playlistTargets, {
     onDelete: 'CASCADE',
   })

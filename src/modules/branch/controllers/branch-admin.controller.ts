@@ -1,13 +1,13 @@
-import { Body, Controller, UseGuards } from '@nestjs/common';
+import { Body, UseGuards } from '@nestjs/common';
 import { ApiBearerAuth, ApiOperation, ApiTags } from '@nestjs/swagger';
 import { JwtAuthGuard } from '~/common/guards';
-import { CurrentUser, DefPost } from '~/core/decorator';
+import { CurrentUser, DefController, DefPost } from '~/core/decorator';
 import { IdDto, PaginationDto, UserDto } from '~/dto';
 import { BranchService } from '../branch.service';
 import { CreateBranchDto, FilterBranchDto, UpdateBranchDto } from '../dto';
 
 @ApiTags('Admin - Branch')
-@Controller('branch')
+@DefController('branch')
 @ApiBearerAuth()
 @UseGuards(JwtAuthGuard)
 export class BranchAdminController {

@@ -60,7 +60,6 @@ export class AuthAdminService {
       expiresIn: JWT_REFRESH_TOKEN_EXPIRY as any,
     });
 
-    // Save token session details
     const userToken = this.userTokenRepository.create({
       userId: user.id,
       accessToken,
@@ -72,11 +71,9 @@ export class AuthAdminService {
     });
     await this.userTokenRepository.save(userToken);
 
-    // Update last login
     user.lastLoginAt = new Date();
     await this.userRepository.save(user);
 
-    // Prepare response session DTO
     const userSession = {
       id: user.id,
       username: user.username,
@@ -142,7 +139,6 @@ export class AuthAdminService {
         expiresIn: JWT_REFRESH_TOKEN_EXPIRY as any,
       });
 
-      // Update tokens
       activeToken.accessToken = accessToken;
       activeToken.refreshToken = newRefreshToken;
       await this.userTokenRepository.save(activeToken);

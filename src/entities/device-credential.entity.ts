@@ -29,7 +29,6 @@ export class DeviceCredentialsEntity extends BaseEntity {
   @Column({ type: 'timestamptz', nullable: true, name: 'rotatedAt' })
   rotatedAt?: Date;
 
-  // Relationships
   @OneToOne(() => DeviceEntity, (device) => device.credentials, {
     onDelete: 'CASCADE',
   })
