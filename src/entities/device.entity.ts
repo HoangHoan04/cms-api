@@ -67,7 +67,7 @@ export class DeviceEntity extends BaseEntity {
     type: 'varchar',
     length: 20,
     nullable: true,
-    name: 'screenResolution'  
+    name: 'screenResolution',
   })
   screenResolution?: string;
 
@@ -95,7 +95,6 @@ export class DeviceEntity extends BaseEntity {
   @Column({ type: 'timestamptz', nullable: true, name: 'activatedAt' })
   activatedAt?: Date;
 
-  // Relationships
   @ManyToOne(() => BranchEntity, (branch) => branch.devices, {
     onDelete: 'CASCADE',
   })

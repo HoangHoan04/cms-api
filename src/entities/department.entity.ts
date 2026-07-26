@@ -1,4 +1,3 @@
-// entities/department.entity.ts
 import { ApiProperty } from '@nestjs/swagger';
 import { Column, Entity, JoinColumn, ManyToOne, OneToMany } from 'typeorm';
 import { BranchEntity, CompanyEntity, EmployeeEntity } from '.';

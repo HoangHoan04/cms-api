@@ -21,7 +21,6 @@ export class DeviceGroupEntity extends BaseEntity {
   @Column({ type: 'text', nullable: true, name: 'description' })
   description?: string;
 
-  // Relationships
   @ManyToOne(() => BranchEntity, (branch) => branch.deviceGroups, {
     onDelete: 'CASCADE',
   })

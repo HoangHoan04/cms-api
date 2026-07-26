@@ -50,12 +50,6 @@ const HttpClient = (baseConfig?: IHttpClientConfig) => {
     api.interceptors.request.use(async (config) => {
       return beforeRequest(config);
     });
-    // api.interceptors.response.use(
-    //     (response) => {
-    //         return response.data
-    //     },
-    //     (error) => Promise.reject(error)
-    // );
     return api;
   };
 
@@ -163,11 +157,9 @@ const HttpClient = (baseConfig?: IHttpClientConfig) => {
     put,
     patch,
     delete: deleteMethod,
-    //
     postForm,
     putForm,
     patchForm,
-    //
     getUri,
     request,
     head,

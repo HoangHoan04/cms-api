@@ -23,7 +23,7 @@ export class CacheInvalidateInterceptor implements NestInterceptor {
   constructor(
     @Inject(CACHE_MANAGER) private readonly cacheManager: Cache,
     private readonly reflector: Reflector,
-  ) { }
+  ) {}
 
   async intercept(context: ExecutionContext, next: CallHandler): Promise<any> {
     const controllers =

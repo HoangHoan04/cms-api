@@ -3,14 +3,12 @@ import { MigrationInterface, QueryRunner } from 'typeorm';
 
 export class AddAdminAccount1785059151504 implements MigrationInterface {
   public async up(queryRunner: QueryRunner): Promise<void> {
-    // 1. Kiểm tra xem công ty DEFAULT đã tồn tại chưa
     let companies = await queryRunner.query(
       `SELECT id FROM "companies" WHERE "code" = 'DEFAULT' LIMIT 1`,
     );
 
     let companyId: string;
 
-    // 2. Nếu chưa có công ty DEFAULT, tự động chèn mới luôn
     if (!companies || companies.length === 0) {
       const insertCompanyResult = await queryRunner.query(`
         INSERT INTO "companies" (
@@ -30,11 +28,9 @@ export class AddAdminAccount1785059151504 implements MigrationInterface {
       companyId = companies[0].id;
     }
 
-    // 3. Hash mật khẩu "DA-XOA"
     const rawPassword = 'DA-XOA';
     const hashedPassword = await hash(rawPassword, 10);
 
-    // 4. Chèn tài khoản admin với companyId vừa lấy/tạo được
     await queryRunner.query(`
       INSERT INTO "users" (
         "id", 
@@ -61,7 +57,6 @@ export class AddAdminAccount1785059151504 implements MigrationInterface {
   }
 
   public async down(queryRunner: QueryRunner): Promise<void> {
-    // Rollback sạch sẽ cả user và công ty mặc định nếu cần
     await queryRunner.query(`DELETE FROM "users" WHERE "username" = 'admin'`);
     await queryRunner.query(`DELETE FROM "companies" WHERE "code" = 'DEFAULT'`);
   }

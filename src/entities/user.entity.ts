@@ -64,7 +64,6 @@ export class UserEntity extends BaseEntity {
   @Column({ type: 'timestamptz', nullable: true, name: 'lastLoginAt' })
   lastLoginAt?: Date;
 
-  // Relationships
   @ManyToOne(() => CompanyEntity, (company) => company.users, {
     onDelete: 'CASCADE',
   })

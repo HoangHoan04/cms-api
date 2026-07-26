@@ -4,53 +4,38 @@ const stringToBoolean = (value: string | boolean) => {
 
 export function configEnv() {
   return {
-    // NODE ENV
     NODE_ENV: process.env.NODE_ENV,
     PORT: Number(process.env.PORT),
     TZ: process.env.TZ,
     REQUEST_TIMEOUT: Number(process.env.REQUEST_TIMEOUT),
-    // SWAGGER CONFIG
     SWAGGER_USER: process.env.SWAGGER_USER,
     SWAGGER_PASSWORD: process.env.SWAGGER_PASSWORD,
     SWAGGER_TITLE: process.env.SWAGGER_TITLE,
     SWAGGER_DESCRIPTION: process.env.SWAGGER_DESCRIPTION,
     SWAGGER_VERSION: process.env.SWAGGER_VERSION,
-    // KEY SECRET
     KEY_SECRET: process.env.KEY_SECRET,
     KEY_SCHEDULE: process.env.KEY_SCHEDULE,
-    // JWT HS256 CONFIG
     JWT_SECRET: process.env.JWT_SECRET,
     JWT_EXPIRY: process.env.JWT_EXPIRY,
     JWT_REFRESH_TOKEN_SECRET: process.env.JWT_REFRESH_TOKEN_SECRET,
     JWT_REFRESH_TOKEN_EXPIRY: process.env.JWT_REFRESH_TOKEN_EXPIRY,
-    // AWS S3
     AWS_S3_ACCESS_KEY_ID: process.env.AWS_S3_ACCESS_KEY_ID,
     AWS_S3_SECRET_ACCESS_KEY: process.env.AWS_S3_SECRET_ACCESS_KEY,
     AWS_S3_BUCKET_NAME: process.env.AWS_S3_BUCKET_NAME,
     LINK_UPLOAD_S3: process.env.LINK_UPLOAD_S3,
-    // WEB FE
     WEB_FE_URL: process.env.WEB_FE_URL,
     WEB_FE_ACADEMY_URL: process.env.WEB_FE_ACADEMY_URL,
-    // LIMIT REQUEST
     LIMIT_RQ_PER_SECOND_PER_IP: process.env.LIMIT_RQ_PER_SECOND_PER_IP,
     LIMIT_RQ_PER_MINUTE_PER_IP: process.env.LIMIT_RQ_PER_MINUTE_PER_IP,
-    // REDIS
     REDIS_HOST: process.env.REDIS_HOST,
     REDIS_PORT: process.env.REDIS_PORT,
     REDIS_PASSWORD: process.env.REDIS_PASSWORD,
-    // LOG ERROR
     PROJECT_NAME: process.env.PROJECT_NAME,
     SOURCE_CODE: process.env.SOURCE_CODE,
     ENVIRONMENT: process.env.ENVIRONMENT,
     LOG_URL: process.env.LOG_URL,
-    // RECAPTCHA
-    RECAPTCHA_SECRET: process.env.RECAPTCHA_SECRET,
-    RECAPTCHA_ALLOWED_HOSTNAMES: process.env.RECAPTCHA_ALLOWED_HOSTNAMES,
-    // SYSADMIN
     SYSADMIN_PASSWORD: process.env.SYSADMIN_PASSWORD,
-    // DISPLAY
     DISPLAY_TIMEZONE: process.env.DISPLAY_TIMEZONE,
-    // DATABASE & TYPEORM
     DATABASE_URL: process.env.DATABASE_URL,
     TYPEORM_HOST: process.env.TYPEORM_HOST,
     TYPEORM_PORT: Number(process.env.TYPEORM_PORT),
@@ -62,20 +47,12 @@ export function configEnv() {
     TYPEORM_SSL_REJECT_UNAUTHORIZED: stringToBoolean(
       process.env.TYPEORM_SSL_REJECT_UNAUTHORIZED,
     ),
-    // CLOUDINARY
     CLOUDINARY_CLOUD_NAME: process.env.CLOUDINARY_CLOUD_NAME,
     CLOUDINARY_API_KEY: process.env.CLOUDINARY_API_KEY,
     CLOUDINARY_API_SECRET: process.env.CLOUDINARY_API_SECRET,
-    // CATBOX
     CATBOX_USERHASH: process.env.CATBOX_USERHASH,
-    // AI PROVIDER
-    AI_PROVIDER_NAME: process.env.AI_PROVIDER_NAME,
-    AI_PROVIDER_API_KEY: process.env.AI_PROVIDER_API_KEY,
-    AI_PROVIDER_BASE_URL: process.env.AI_PROVIDER_BASE_URL,
-    // TELEGRAM
     TELEGRAM_BOT_TOKEN: process.env.TELEGRAM_BOT_TOKEN,
     TELEGRAM_CHAT_ID: process.env.TELEGRAM_CHAT_ID,
-    // UPLOAD LINK
     LINK_UPLOAD: process.env.LINK_UPLOAD,
   } as NodeJS.ProcessEnv;
 }

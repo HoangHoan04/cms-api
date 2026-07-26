@@ -50,7 +50,6 @@ export class DevicePairingCodeEntity extends BaseEntity {
   @Column({ type: 'timestamptz', nullable: true, name: 'usedAt' })
   usedAt?: Date;
 
-  // Relationships
   @ManyToOne(() => BranchEntity, (branch) => branch.pairingCodes, {
     onDelete: 'SET NULL',
   })

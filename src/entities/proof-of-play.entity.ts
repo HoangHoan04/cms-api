@@ -39,7 +39,6 @@ export class ProofOfPlayEntity extends BaseEntity {
   })
   status: string;
 
-  // Relationships
   @ManyToOne(() => DeviceEntity, (device) => device.proofOfPlays, {
     onDelete: 'CASCADE',
   })

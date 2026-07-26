@@ -22,7 +22,6 @@ export class UserRoleEntity extends BaseEntity {
   @Column({ type: 'text', nullable: true, name: 'note' })
   note?: string;
 
-  // Relationships
   @ManyToOne(() => UserEntity, (user) => user.userRoles, {
     onDelete: 'CASCADE',
   })

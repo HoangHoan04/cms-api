@@ -44,7 +44,6 @@ export class DeviceContentSyncEntity extends BaseEntity {
   @Column({ type: 'text', nullable: true, name: 'failedReason' })
   failedReason?: string;
 
-  // Relationships
   @ManyToOne(() => DeviceEntity, (device) => device.contentSyncs, {
     onDelete: 'CASCADE',
   })

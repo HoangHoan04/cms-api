@@ -1,8 +1,6 @@
 import {
   BadRequestException,
   Body,
-  Controller,
-  Post,
   UploadedFile,
   UploadedFiles,
   UseGuards,
@@ -11,22 +9,23 @@ import {
 import { FileInterceptor, FilesInterceptor } from '@nestjs/platform-express';
 import { ApiOperation, ApiTags } from '@nestjs/swagger';
 import { JwtAuthGuard } from '~/common/guards';
+import { DefController, DefPost } from '~/core/decorator';
 import { UploadFileService } from './upload-file.service';
 @ApiTags('UploadFile')
 @UseGuards(JwtAuthGuard)
-@Controller('upload-file')
+@DefController('upload-file')
 export class UploadFileController {
   constructor(private readonly service: UploadFileService) {}
 
   @ApiOperation({ summary: 'Upload single file - tự động phân loại' })
-  @Post('upload-single')
+  @DefPost('upload-single')
   @UseInterceptors(FileInterceptor('file'))
   async uploadSingle(@UploadedFile() file: Express.Multer.File) {
     return await this.service.uploadSingle(file);
   }
 
   @ApiOperation({ summary: 'Upload multiple files - tự động phân loại' })
-  @Post('upload-multi')
+  @DefPost('upload-multi')
   @UseInterceptors(FilesInterceptor('files'))
   async uploadMulti(@UploadedFiles() files: Array<Express.Multer.File>) {
     if (!files || files.length === 0) {
@@ -36,21 +35,21 @@ export class UploadFileController {
   }
 
   @ApiOperation({ summary: 'Upload ảnh' })
-  @Post('upload-image')
+  @DefPost('upload-image')
   @UseInterceptors(FileInterceptor('file'))
   async uploadImage(@UploadedFile() file: Express.Multer.File) {
     return await this.service.uploadImage(file);
   }
 
   @ApiOperation({ summary: 'Upload audio' })
-  @Post('upload-audio')
+  @DefPost('upload-audio')
   @UseInterceptors(FileInterceptor('file'))
   async uploadAudio(@UploadedFile() file: Express.Multer.File) {
     return await this.service.uploadAudio(file);
   }
 
   @ApiOperation({ summary: 'Upload document' })
-  @Post('upload-document')
+  @DefPost('upload-document')
   @UseInterceptors(FileInterceptor('file'))
   async uploadDocument(@UploadedFile() file: Express.Multer.File) {
     return await this.service.uploadDocument(file);
@@ -59,14 +58,14 @@ export class UploadFileController {
   @ApiOperation({
     summary: 'Upload file lên Catbox.moe (miễn phí, không giới hạn)',
   })
-  @Post('upload-catbox')
+  @DefPost('upload-catbox')
   @UseInterceptors(FileInterceptor('file'))
   async uploadCatbox(@UploadedFile() file: Express.Multer.File) {
     return await this.service.uploadCatbox(file);
   }
 
   @ApiOperation({ summary: 'Upload từ URL lên Catbox.moe' })
-  @Post('upload-catbox-url')
+  @DefPost('upload-catbox-url')
   async uploadCatboxUrl(@Body('url') url: string) {
     return await this.service.uploadToCatboxFromUrl(url);
   }

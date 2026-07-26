@@ -63,7 +63,6 @@ export class EmergencyBroadcastEntity extends BaseEntity {
   })
   isActive: boolean;
 
-  // Relationships
   @ManyToOne(() => CompanyEntity, (company) => company.emergencyBroadcasts, {
     onDelete: 'CASCADE',
   })

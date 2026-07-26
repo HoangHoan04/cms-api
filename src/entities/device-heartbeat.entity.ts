@@ -50,7 +50,6 @@ export class DeviceHeartbeatEntity extends BaseEntity {
   @Column({ type: 'varchar', length: 20, nullable: true, name: 'networkType' })
   networkType?: string;
 
-  // Relationships
   @ManyToOne(() => DeviceEntity, (device) => device.heartbeats, {
     onDelete: 'CASCADE',
   })

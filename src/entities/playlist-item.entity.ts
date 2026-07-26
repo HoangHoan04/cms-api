@@ -25,7 +25,6 @@ export class PlaylistItemEntity extends BaseEntity {
   @Column({ type: 'int', nullable: false, name: 'displayDuration' })
   displayDuration: number;
 
-  // Relationships
   @ManyToOne(() => PlaylistEntity, (playlist) => playlist.playlistItems, {
     onDelete: 'CASCADE',
   })

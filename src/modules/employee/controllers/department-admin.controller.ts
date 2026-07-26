@@ -1,7 +1,7 @@
-import { Body, Controller, UseGuards } from '@nestjs/common';
+import { Body, UseGuards } from '@nestjs/common';
 import { ApiBearerAuth, ApiOperation, ApiTags } from '@nestjs/swagger';
 import { JwtAuthGuard } from '~/common/guards';
-import { CurrentUser, DefPost } from '~/core/decorator';
+import { CurrentUser, DefController, DefPost } from '~/core/decorator';
 import { IdDto, PaginationDto, UserDto } from '~/dto';
 import {
   CreateEmployeeDto,
@@ -11,7 +11,7 @@ import {
 import { EmployeeService } from '../employee.service';
 
 @ApiTags('Admin - Employee')
-@Controller('Employee')
+@DefController('Employee')
 @ApiBearerAuth()
 @UseGuards(JwtAuthGuard)
 export class EmployeeAdminController {

@@ -1,5 +1,4 @@
 import moment from 'moment';
-import { customAlphabet } from 'nanoid';
 import * as QRCode from 'qrcode';
 import { Raw } from 'typeorm';
 import { RoleGroup } from '~/common/enums/permission.enum';
@@ -27,11 +26,6 @@ class CoreHelper {
       }
     }
     return duplicates;
-  }
-  genCodeDefault(data: string) {
-    const nanoid = customAlphabet('ABCDEFGHIJKLMNOPQRSTUVWXYZ1234567890', 5);
-    const genCode = `${data}${moment(new Date()).format('YYMMDD')}${nanoid()}`;
-    return genCode;
   }
 
   public convertObjToArray(obj: any) {
@@ -79,30 +73,6 @@ class CoreHelper {
   convertUTC7ToUTC(date: Date): Date {
     const UTC_OFFSET_MS = 7 * 60 * 60 * 1000;
     return new Date(date.getTime() - UTC_OFFSET_MS);
-  }
-
-  getEnumMultiLevelToArray(enumData: object) {
-    const enumObj = {};
-
-    for (const key in enumData) {
-      if (Object.prototype.hasOwnProperty.call(enumData, key)) {
-        const element = enumData[key];
-        const children = element.children;
-
-        for (const enumItem of children) {
-          const objectKey = enumItem.code;
-          const objectValue = enumItem;
-          enumObj[objectKey] = objectValue;
-        }
-      }
-    }
-
-    return enumObj;
-  }
-
-  convertResModulePermissionToArray(listPermissionJSONRes: any) {
-    const result = listPermissionJSONRes.map((item) => item[0]);
-    return result;
   }
 
   selectDistinct(arr: any[], field: string) {
@@ -171,34 +141,6 @@ class CoreHelper {
     }
   }
 
-  filterUndefinedOrNull(obj: any): any {
-    if (obj === null || obj === undefined) {
-      return undefined;
-    }
-
-    if (Array.isArray(obj)) {
-      return obj
-        .map((item) => this.filterUndefinedOrNull(item))
-        .filter((item) => item !== undefined);
-    }
-
-    if (typeof obj !== 'object' || obj instanceof Date) {
-      return obj;
-    }
-
-    const filteredObj: any = {};
-    for (const key in obj) {
-      if (Object.prototype.hasOwnProperty.call(obj, key)) {
-        const value = this.filterUndefinedOrNull(obj[key]);
-        if (value !== undefined) {
-          filteredObj[key] = value;
-        }
-      }
-    }
-
-    return filteredObj;
-  }
-
   toDict(arr: any[], key = 'id') {
     const dict = {};
     for (const item of arr) {
@@ -227,44 +169,8 @@ class CoreHelper {
     }
   }
 
-  toOrderTuple(val: string | number | null | undefined): number[] {
-    if (val == null) return [Number.MAX_SAFE_INTEGER];
-    const parts = String(val)
-      .split('_')
-      .map((x) => parseInt(x, 10))
-      .filter((n) => !Number.isNaN(n));
-    if (!parts.length) return [Number.MAX_SAFE_INTEGER];
-    parts.sort((a, b) => a - b); // đảm bảo [min, max]
-    return parts;
-  }
-
   formatVietNameseDateTime(date: Date): string {
     return moment(date).locale('vi').format('DD/MM/YYYY HH:mm');
-  }
-
-  decodeXOR(value: string) {
-    let result = '';
-    for (let i = value.length - 1; i >= 0; i--) {
-      result += String.fromCharCode(value.charCodeAt(i) + 1);
-    }
-    return result;
-  }
-
-  resetSecond(date: Date | string | null | undefined): Date | null {
-    if (!date) return null;
-    const d = date instanceof Date ? new Date(date) : new Date(date);
-    d.setSeconds(0, 0);
-    return d;
-  }
-
-  diffMinutes(date1: Date, date2: Date) {
-    const diffMs = Math.abs(date2.getTime() - date1.getTime());
-    return Math.floor(diffMs / (1000 * 60));
-  }
-
-  getTimeFromBeginDate() {
-    const fd = this.getFirstDay(new Date());
-    return new Date().getTime() - fd.getTime();
   }
 
   getDayLabel(day: number): string {
@@ -280,7 +186,6 @@ class CoreHelper {
     return map[+day || 0] ?? `Thứ ${day}`;
   }
 
-  /** Chuyển obj sang dạng cây */
   convertToTreeNodes(isGetDetail: boolean = true): {
     treeNode: TreeNode[];
     lstAllKey: string[];
@@ -293,10 +198,10 @@ class CoreHelper {
       const group = roleGroups[groupKey];
       const groupNode: TreeNode = {
         title: group?.name,
-        code: group.code, // Add code for the parent root node!
+        code: group.code,
         key: `${group.code}`,
         children: [],
-        expanded: true, // Assuming you want the group nodes to be initially expanded
+        expanded: true,
         lstCode: [`${group.code}`],
       };
       lstAllKey.push(groupNode.key);
@@ -306,7 +211,7 @@ class CoreHelper {
           title: child.name,
           key: `${group.code}_${child.code}`,
           children: [],
-          expanded: false, // Child nodes are not expanded by default
+          expanded: false,
         };
         lstAllKey.push(childNode.key);
         if (isGetDetail) {
@@ -326,7 +231,7 @@ class CoreHelper {
               code: action.code,
               isLeaf: true,
               checked: action.value,
-              selected: action.value, // Assuming the 'selected' state is determined by 'value'
+              selected: action.value,
             };
             lstAllKey.push(childrenAction.key);
             if (isGetDetail) {
@@ -360,7 +265,6 @@ class CoreHelper {
     return { treeNode: result, lstAllKey };
   }
 
-  /** Lấy danh sách role làm phẳng */
   getListRole(lstRole: TreeNode[], lstEnumRole: any[]) {
     for (let role of lstRole) {
       const dataRole = role?.[0] || role;

@@ -31,7 +31,6 @@ export class LayoutEntity extends BaseEntity {
   @Column({ type: 'jsonb', nullable: false, name: 'zonesJson' })
   zonesJson: any;
 
-  // Relationships
   @ManyToOne(() => CompanyEntity, (company) => company.layouts, {
     onDelete: 'CASCADE',
   })

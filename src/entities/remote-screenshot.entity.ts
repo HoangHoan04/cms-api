@@ -12,7 +12,6 @@ export class RemoteScreenshotEntity extends BaseEntity {
   @Column({ type: 'text', nullable: false, name: 'imageUrl' })
   imageUrl: string;
 
-  // Relationships
   @ManyToOne(() => DeviceEntity, (device) => device.screenshots, {
     onDelete: 'CASCADE',
   })
