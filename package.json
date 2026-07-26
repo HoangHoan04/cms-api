@@ -58,6 +58,7 @@
     "class-validator": "^0.15.1",
     "class-validator-jsonschema": "^5.1.0",
     "cli-table3": "^0.6.5",
+    "cloudinary": "^2.10.0",
     "cookie-parser": "^1.4.7",
     "dayjs": "^1.11.21",
     "exceljs": "^4.4.0",
