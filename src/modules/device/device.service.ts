@@ -1,69 +1,64 @@
-import
-  {
-    BadRequestException,
-    Injectable,
-    NotFoundException,
-  } from '@nestjs/common';
+import {
+  BadRequestException,
+  Injectable,
+  NotFoundException,
+} from '@nestjs/common';
 import { JwtService } from '@nestjs/jwt';
 import { instanceToPlain } from 'class-transformer';
 import * as crypto from 'crypto';
 import moment from 'moment-timezone';
 import { FindOptionsWhere, ILike, In } from 'typeorm';
 import { v4 as uuidv4 } from 'uuid';
-import
-  {
-    EActionLogEnum,
-    EApprovalStatusEnum,
-    ECommandStatusEnum,
-    EDeviceStatusEnum,
-    EPairingStatusEnum,
-    EPopStatusEnum,
-    ESyncStatusEnum,
-  } from '~/common/enums';
+import {
+  EActionLogEnum,
+  EApprovalStatusEnum,
+  ECommandStatusEnum,
+  EDeviceStatusEnum,
+  EPairingStatusEnum,
+  EPopStatusEnum,
+  ESyncStatusEnum,
+} from '~/common/enums';
 import { configEnv } from '~/config/env';
 import SecurityHelper from '~/core/helpers/security.helper';
 import { IdDto, PaginationDto, UserDto } from '~/dto';
-import
-  {
-    DeviceCommandEntity,
-    DeviceContentSyncEntity,
-    DeviceCredentialsEntity,
-    DeviceEntity,
-    DeviceHeartbeatEntity,
-    DevicePairingCodeEntity,
-    EmergencyBroadcastEntity,
-    PlaylistTargetEntity,
-    ProofOfPlayEntity,
-  } from '~/entities';
-import
-  {
-    BranchRepository,
-    DeviceCommandRepository,
-    DeviceContentSyncRepository,
-    DeviceCredentialsRepository,
-    DeviceHeartbeatRepository,
-    DevicePairingCodeRepository,
-    DeviceRepository,
-    EmergencyBroadcastRepository,
-    MediaRepository,
-    PlaylistTargetRepository,
-    ProofOfPlayRepository,
-  } from '~/repositories';
+import {
+  DeviceCommandEntity,
+  DeviceContentSyncEntity,
+  DeviceCredentialsEntity,
+  DeviceEntity,
+  DeviceHeartbeatEntity,
+  DevicePairingCodeEntity,
+  EmergencyBroadcastEntity,
+  PlaylistTargetEntity,
+  ProofOfPlayEntity,
+} from '~/entities';
+import {
+  BranchRepository,
+  DeviceCommandRepository,
+  DeviceContentSyncRepository,
+  DeviceCredentialsRepository,
+  DeviceHeartbeatRepository,
+  DevicePairingCodeRepository,
+  DeviceRepository,
+  EmergencyBroadcastRepository,
+  MediaRepository,
+  PlaylistTargetRepository,
+  ProofOfPlayRepository,
+} from '~/repositories';
 import { generateOtp } from '~/utils';
 import { ActionLogCreateDto } from '../action-log/action-log.dto';
 import { ActionLogService } from '../action-log/action-log.service';
-import
-  {
-    AckCommandDto,
-    ContentSyncReportDto,
-    FilterDeviceDto,
-    HeartbeatDto,
-    PairDeviceDto,
-    ProofOfPlayDto,
-    RefreshDeviceTokenDto,
-    RequestPairingCodeDto,
-    SendCommandDto,
-  } from './dto';
+import {
+  AckCommandDto,
+  ContentSyncReportDto,
+  FilterDeviceDto,
+  HeartbeatDto,
+  PairDeviceDto,
+  ProofOfPlayDto,
+  RefreshDeviceTokenDto,
+  RequestPairingCodeDto,
+  SendCommandDto,
+} from './dto';
 
 @Injectable()
 export class DeviceService {
@@ -151,9 +146,8 @@ export class DeviceService {
 
   async pagination(data: PaginationDto<FilterDeviceDto>) {
     const whereCon: FindOptionsWhere<DeviceEntity> = {};
-    if (data.where?.name !== undefined)
-      whereCon.name = ILike(`%${data.where.name}%`);
-    if (data.where?.deviceCode !== undefined)
+    if (data.where?.name) whereCon.name = ILike(`%${data.where.name}%`);
+    if (data.where?.deviceCode)
       whereCon.deviceCode = ILike(`%${data.where.deviceCode}%`);
     if (data.where?.branchId !== undefined)
       whereCon.branchId = data.where.branchId;
@@ -616,7 +610,6 @@ export class DeviceService {
 
     return { message: 'Ghi nhận proof of play thành công', data: pop };
   }
-
 
   private isPlaylistTargetActive(
     target: PlaylistTargetEntity,

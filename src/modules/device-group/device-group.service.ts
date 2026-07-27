@@ -24,8 +24,7 @@ export class DeviceGroupService {
   async pagination(data: PaginationDto<FilterDeviceGroupDto>) {
     const whereCon: FindOptionsWhere<DeviceGroupEntity> = {};
 
-    if (data.where.name !== undefined)
-      whereCon.name = ILike(`%${data.where.name}%`);
+    if (data.where.name) whereCon.name = ILike(`%${data.where.name}%`);
     if (data.where.branchId !== undefined)
       whereCon.branchId = data.where.branchId;
     if ([true, false].includes(data.where.isDeleted))

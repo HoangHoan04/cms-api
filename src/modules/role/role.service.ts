@@ -90,10 +90,8 @@ export class RoleService {
   async pagination(data: PaginationDto) {
     const whereCon: FindOptionsWhere<RoleEntity> = {};
 
-    if (data.where.name !== undefined)
-      whereCon.name = ILike(`%${data.where.name}%`);
-    if (data.where.code !== undefined)
-      whereCon.code = ILike(`%${data.where.code}%`);
+    if (data.where.name) whereCon.name = ILike(`%${data.where.name}%`);
+    if (data.where.code) whereCon.code = ILike(`%${data.where.code}%`);
     if ([true, false].includes(data.where.isDeleted))
       whereCon.isDeleted = data.where.isDeleted;
 
