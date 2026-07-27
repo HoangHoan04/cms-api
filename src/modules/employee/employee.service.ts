@@ -27,10 +27,9 @@ export class EmployeeService {
   async pagination(data: PaginationDto) {
     const whereCon: FindOptionsWhere<EmployeeEntity> = {};
 
-    if (data.where.fullName !== undefined)
+    if (data.where.fullName)
       whereCon.fullName = ILike(`%${data.where.fullName}%`);
-    if (data.where.code !== undefined)
-      whereCon.code = ILike(`%${data.where.code}%`);
+    if (data.where.code) whereCon.code = ILike(`%${data.where.code}%`);
     if (data.where.companyId !== undefined)
       whereCon.companyId = data.where.companyId;
     if (data.where.branchId !== undefined)

@@ -4,8 +4,8 @@ export const EApprovalStatusEnum = {
     name: 'Bản nháp',
     color: '#808080',
   },
-  PENDING: {
-    code: 'PENDING',
+  PENDING_APPROVAL: {
+    code: 'PENDING_APPROVAL',
     name: 'Đang chờ',
     color: '#FFA500',
   },

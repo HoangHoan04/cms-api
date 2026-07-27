@@ -43,8 +43,7 @@ export class LayoutService {
       companyId: user.companyId,
     };
 
-    if (data.where?.name !== undefined && data.where.name !== '')
-      whereCon.name = ILike(`%${data.where.name}%`);
+    if (data.where?.name) whereCon.name = ILike(`%${data.where.name}%`);
     if (data.where?.orientation !== undefined && data.where.orientation !== '')
       whereCon.orientation = data.where.orientation;
     if ([true, false].includes(data.where?.isDeleted))
@@ -158,7 +157,14 @@ export class LayoutService {
   async selectBox(user: UserDto) {
     const list = await this.repo.find({
       where: { companyId: user.companyId, isDeleted: false },
-      select: { id: true, name: true, orientation: true, width: true, height: true, zonesJson: true },
+      select: {
+        id: true,
+        name: true,
+        orientation: true,
+        width: true,
+        height: true,
+        zonesJson: true,
+      },
       order: { name: 'ASC' },
     });
     return { message: 'Thành công', data: list };

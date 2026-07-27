@@ -10,10 +10,7 @@ import { v4 as uuidv4 } from 'uuid';
 import { EActionLogEnum, EApprovalStatusEnum } from '~/common/enums';
 import { IdDto, PaginationDto, UserDto } from '~/dto';
 import { PlaylistEntity } from '~/entities';
-import {
-  LayoutRepository,
-  PlaylistRepository,
-} from '~/repositories';
+import { LayoutRepository, PlaylistRepository } from '~/repositories';
 import { ActionLogService } from '../action-log/action-log.service';
 import {
   CreatePlaylistDto,
@@ -35,9 +32,11 @@ export class PlaylistService {
       companyId: user.companyId,
     };
 
-    if (data.where?.name !== undefined && data.where.name !== '')
-      whereCon.name = ILike(`%${data.where.name}%`);
-    if (data.where?.approvalStatus !== undefined && data.where.approvalStatus !== '')
+    if (data.where?.name) whereCon.name = ILike(`%${data.where.name}%`);
+    if (
+      data.where?.approvalStatus !== undefined &&
+      data.where.approvalStatus !== ''
+    )
       whereCon.approvalStatus = data.where.approvalStatus;
     if (data.where?.layoutId !== undefined)
       whereCon.layoutId = data.where.layoutId;
@@ -170,15 +169,26 @@ export class PlaylistService {
     });
     if (!playlist) throw new NotFoundException('Không tìm thấy playlist');
 
-    if (playlist.approvalStatus !== EApprovalStatusEnum.DRAFT.code &&
-        playlist.approvalStatus !== EApprovalStatusEnum.REJECTED.code) {
+    if (playlist.approvalStatus !== EApprovalStatusEnum.DRAFT.code) {
       throw new BadRequestException(
-        `Chỉ có thể gửi duyệt khi playlist ở trạng thái DRAFT hoặc REJECTED. Hiện tại: ${playlist.approvalStatus}`,
+        `Chỉ có thể gửi duyệt khi playlist ở trạng thái bản nháp. Hiện tại: ${playlist.approvalStatus}`,
+      );
+    }
+
+    if (playlist.approvalStatus === EApprovalStatusEnum.APPROVED.code) {
+      throw new ForbiddenException(
+        'Không thể gửi duyệt playlist đã được phê duyệt. Vui lòng tạo bản nháp mới.',
+      );
+    }
+
+    if (playlist.approvalStatus === EApprovalStatusEnum.REJECTED.code) {
+      throw new ForbiddenException(
+        'Không thể gửi duyệt playlist đã bị từ chối. Không thể gửi yêu cầu duyệt.',
       );
     }
 
     const oldValue = instanceToPlain(playlist);
-    playlist.approvalStatus = EApprovalStatusEnum.PENDING.code;
+    playlist.approvalStatus = EApprovalStatusEnum.PENDING_APPROVAL.code;
     playlist.updatedBy = user.id;
     playlist.updatedAt = new Date();
 
@@ -204,9 +214,9 @@ export class PlaylistService {
     });
     if (!playlist) throw new NotFoundException('Không tìm thấy playlist');
 
-    if (playlist.approvalStatus !== EApprovalStatusEnum.PENDING.code) {
+    if (playlist.approvalStatus !== EApprovalStatusEnum.PENDING_APPROVAL.code) {
       throw new BadRequestException(
-        `Chỉ có thể phê duyệt khi playlist ở trạng thái PENDING. Hiện tại: ${playlist.approvalStatus}`,
+        `Chỉ có thể phê duyệt khi playlist ở trạng thái chờ duyệt. Hiện tại: ${playlist.approvalStatus}`,
       );
     }
 
@@ -239,9 +249,9 @@ export class PlaylistService {
     });
     if (!playlist) throw new NotFoundException('Không tìm thấy playlist');
 
-    if (playlist.approvalStatus !== EApprovalStatusEnum.PENDING.code) {
+    if (playlist.approvalStatus !== EApprovalStatusEnum.PENDING_APPROVAL.code) {
       throw new BadRequestException(
-        `Chỉ có thể từ chối khi playlist ở trạng thái PENDING. Hiện tại: ${playlist.approvalStatus}`,
+        `Chỉ có thể từ chối khi playlist ở trạng thái chờ duyệt. Hiện tại: ${playlist.approvalStatus}`,
       );
     }
 

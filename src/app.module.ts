@@ -26,16 +26,13 @@ const globalModules: any[] = [
     useFactory: async () => ({
       store: await redisStore({
         socket: {
-          host:
-            process.env.REDIS_HOST ||
-            'redis-19331.c295.ap-southeast-1-1.ec2.redns.redis-cloud.com',
-          port: Number(process.env.REDIS_PORT) || 19331,
+          host: process.env.REDIS_HOST,
+          port: Number(process.env.REDIS_PORT),
           reconnectStrategy: (retries) => {
             return Math.min(retries * 1000, 5000);
           },
         },
-        password:
-          process.env.REDIS_PASSWORD || 'P6dgfhjnGfNKSHsUjSsBwUudWz1oHVWw',
+        password: process.env.REDIS_PASSWORD,
       }),
       max: 1000,
     }),

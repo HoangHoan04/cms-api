@@ -20,10 +20,8 @@ export class DepartmentService {
   async pagination(data: PaginationDto) {
     const whereCon: FindOptionsWhere<DepartmentEntity> = {};
 
-    if (data.where.name !== undefined)
-      whereCon.name = ILike(`%${data.where.name}%`);
-    if (data.where.code !== undefined)
-      whereCon.code = ILike(`%${data.where.code}%`);
+    if (data.where.name) whereCon.name = ILike(`%${data.where.name}%`);
+    if (data.where.code) whereCon.code = ILike(`%${data.where.code}%`);
     if (data.where.companyId !== undefined)
       whereCon.companyId = data.where.companyId;
     if (data.where.branchId !== undefined)

@@ -20,15 +20,11 @@ export class BranchService {
   async pagination(data: PaginationDto) {
     const whereCon: FindOptionsWhere<BranchEntity> = {};
 
-    if (data.where.name !== undefined)
-      whereCon.name = ILike(`%${data.where.name}%`);
-    if (data.where.code !== undefined)
-      whereCon.code = ILike(`%${data.where.code}%`);
-    if (data.where.phone !== undefined)
-      whereCon.phone = ILike(`%${data.where.phone}%`);
-    if (data.where.address !== undefined)
-      whereCon.address = ILike(`%${data.where.address}%`);
-    if (data.where.timezone !== undefined)
+    if (data.where.name) whereCon.name = ILike(`%${data.where.name}%`);
+    if (data.where.code) whereCon.code = ILike(`%${data.where.code}%`);
+    if (data.where.phone) whereCon.phone = ILike(`%${data.where.phone}%`);
+    if (data.where.address) whereCon.address = ILike(`%${data.where.address}%`);
+    if (data.where.timezone)
       whereCon.timezone = ILike(`%${data.where.timezone}%`);
     if (data.where.companyId !== undefined)
       whereCon.companyId = data.where.companyId;

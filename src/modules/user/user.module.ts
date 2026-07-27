@@ -1,14 +1,10 @@
 import { Module } from '@nestjs/common';
-import { UserRepository, UserRoleRepository } from '~/repositories';
+import { UserRepository } from '~/repositories';
 import { TypeOrmExModule } from '~/typeorm';
-import { ActionLogModule } from '../action-log/action-log.module';
 import { UserService } from './user.service';
 
 @Module({
-  imports: [
-    TypeOrmExModule.forCustomRepository([UserRepository, UserRoleRepository]),
-    ActionLogModule,
-  ],
+  imports: [TypeOrmExModule.forCustomRepository([UserRepository])],
   providers: [UserService],
   exports: [UserService],
 })

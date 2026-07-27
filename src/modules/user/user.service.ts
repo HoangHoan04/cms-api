@@ -2,21 +2,16 @@ import { Injectable, NotFoundException } from '@nestjs/common';
 import { FindOptionsWhere, ILike } from 'typeorm';
 import { IdDto, PaginationDto } from '~/dto';
 import { UserEntity } from '~/entities';
-import { UserRepository, UserRoleRepository } from '~/repositories';
-import { ActionLogService } from '../action-log/action-log.service';
+import { UserRepository } from '~/repositories';
 
 @Injectable()
 export class UserService {
-  constructor(
-    private readonly repo: UserRepository,
-    private readonly userRoleRepo: UserRoleRepository,
-    private readonly actionLogService: ActionLogService,
-  ) {}
+  constructor(private readonly repo: UserRepository) {}
 
   async pagination(data: PaginationDto) {
     const whereCon: FindOptionsWhere<UserEntity> = {};
 
-    if (data.where.username !== undefined)
+    if (data.where.username)
       whereCon.username = ILike(`%${data.where.username}%`);
     if (data.where.companyId !== undefined)
       whereCon.companyId = data.where.companyId;

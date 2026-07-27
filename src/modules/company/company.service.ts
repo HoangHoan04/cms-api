@@ -20,16 +20,11 @@ export class CompanyService {
   async pagination(data: PaginationDto) {
     const whereCon: FindOptionsWhere<CompanyEntity> = {};
 
-    if (data.where.name !== undefined)
-      whereCon.name = ILike(`%${data.where.name}%`);
-    if (data.where.code !== undefined)
-      whereCon.code = ILike(`%${data.where.code}%`);
-    if (data.where.phone !== undefined)
-      whereCon.phone = ILike(`%${data.where.phone}%`);
-    if (data.where.address !== undefined)
-      whereCon.address = ILike(`%${data.where.address}%`);
-    if (data.where.email !== undefined)
-      whereCon.email = ILike(`%${data.where.email}%`);
+    if (data.where.name) whereCon.name = ILike(`%${data.where.name}%`);
+    if (data.where.code) whereCon.code = ILike(`%${data.where.code}%`);
+    if (data.where.phone) whereCon.phone = ILike(`%${data.where.phone}%`);
+    if (data.where.address) whereCon.address = ILike(`%${data.where.address}%`);
+    if (data.where.email) whereCon.email = ILike(`%${data.where.email}%`);
     if ([true, false].includes(data.where.isDeleted))
       whereCon.isDeleted = data.where.isDeleted;
 

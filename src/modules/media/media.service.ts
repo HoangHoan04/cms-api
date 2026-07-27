@@ -1,8 +1,4 @@
-import {
-  BadRequestException,
-  Injectable,
-  NotFoundException,
-} from '@nestjs/common';
+import { Injectable, NotFoundException } from '@nestjs/common';
 import { instanceToPlain } from 'class-transformer';
 import { FindOptionsWhere, ILike } from 'typeorm';
 import { v4 as uuidv4 } from 'uuid';
@@ -30,8 +26,7 @@ export class MediaService {
       companyId: user.companyId,
     };
 
-    if (data.where?.name !== undefined && data.where.name !== '')
-      whereCon.name = ILike(`%${data.where.name}%`);
+    if (data.where?.name) whereCon.name = ILike(`%${data.where.name}%`);
     if (data.where?.fileType !== undefined && data.where.fileType !== '')
       whereCon.fileType = data.where.fileType;
     if ([true, false].includes(data.where?.isDeleted))
@@ -144,7 +139,13 @@ export class MediaService {
   async selectBox(user: UserDto) {
     const list = await this.repo.find({
       where: { companyId: user.companyId, isDeleted: false },
-      select: { id: true, name: true, fileUrl: true, fileType: true, duration: true },
+      select: {
+        id: true,
+        name: true,
+        fileUrl: true,
+        fileType: true,
+        duration: true,
+      },
       order: { name: 'ASC' },
     });
     return { message: 'Thành công', data: list };
