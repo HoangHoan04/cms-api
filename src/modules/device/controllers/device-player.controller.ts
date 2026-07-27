@@ -1,0 +1,104 @@
+import { Body, Param, UseGuards } from '@nestjs/common';
+import { ApiBearerAuth, ApiOperation, ApiTags } from '@nestjs/swagger';
+import { DeviceAuthGuard } from '~/common/guards';
+import {
+  CurrentDevice,
+  DefController,
+  DefGet,
+  DefPost,
+} from '~/core/decorator';
+import { DeviceEntity } from '~/entities';
+import { DeviceService } from '../device.service';
+import {
+  AckCommandDto,
+  ContentSyncReportDto,
+  HeartbeatDto,
+  ProofOfPlayDto,
+  RefreshDeviceTokenDto,
+  RequestPairingCodeDto,
+} from '../dto';
+
+@ApiTags('Player - Device')
+@DefController('device')
+export class DevicePlayerController {
+  constructor(private readonly service: DeviceService) {}
+
+  @ApiOperation({ summary: 'Player yêu cầu mã pairing' })
+  @DefPost('pairing/request')
+  async requestPairingCode(@Body() data: RequestPairingCodeDto) {
+    return await this.service.requestPairingCode(data);
+  }
+
+  @ApiOperation({ summary: 'Player poll trạng thái pairing' })
+  @DefGet('pairing/:code/status')
+  async getPairingStatus(@Param('code') code: string) {
+    return await this.service.getPairingStatus(code);
+  }
+
+  @ApiOperation({ summary: 'Refresh token thiết bị' })
+  @DefPost('token/refresh')
+  async refreshToken(@Body() data: RefreshDeviceTokenDto) {
+    return await this.service.refreshDeviceToken(data);
+  }
+
+  @ApiOperation({ summary: 'Gửi heartbeat' })
+  @ApiBearerAuth()
+  @UseGuards(DeviceAuthGuard)
+  @DefPost(':deviceId/heartbeat')
+  async heartbeat(
+    @Param('deviceId') deviceId: string,
+    @Body() data: HeartbeatDto,
+    @CurrentDevice() device: DeviceEntity,
+  ) {
+    return await this.service.recordHeartbeat(device, data);
+  }
+
+  @ApiOperation({ summary: 'Lấy danh sách lệnh PENDING' })
+  @ApiBearerAuth()
+  @UseGuards(DeviceAuthGuard)
+  @DefGet(':deviceId/commands')
+  async pollCommands(@CurrentDevice() device: DeviceEntity) {
+    return await this.service.pollCommands(device);
+  }
+
+  @ApiOperation({ summary: 'Xác nhận thực thi lệnh' })
+  @ApiBearerAuth()
+  @UseGuards(DeviceAuthGuard)
+  @DefPost('commands/:commandId/ack')
+  async ackCommand(
+    @Param('commandId') commandId: string,
+    @Body() data: AckCommandDto,
+  ) {
+    return await this.service.ackCommand(commandId, data);
+  }
+
+  @ApiOperation({ summary: 'Resolve nội dung hiện tại' })
+  @ApiBearerAuth()
+  @UseGuards(DeviceAuthGuard)
+  @DefGet(':deviceId/resolve-content')
+  async resolveContent(@CurrentDevice() device: DeviceEntity) {
+    return await this.service.resolveContent(device);
+  }
+
+  @ApiOperation({ summary: 'Báo cáo trạng thái đồng bộ media' })
+  @ApiBearerAuth()
+  @UseGuards(DeviceAuthGuard)
+  @DefPost('content-sync/report')
+  async reportContentSync(
+    @Body() data: ContentSyncReportDto,
+    @CurrentDevice() device: DeviceEntity,
+  ) {
+    return await this.service.reportContentSync(device, data);
+  }
+
+  @ApiOperation({ summary: 'Ghi nhận proof of play' })
+  @ApiBearerAuth()
+  @UseGuards(DeviceAuthGuard)
+  @DefPost('proof-of-play')
+  async recordProofOfPlay(
+    @Body() data: ProofOfPlayDto,
+    @CurrentDevice() device: DeviceEntity,
+  ) {
+    return await this.service.recordProofOfPlay(device, data);
+  }
+}

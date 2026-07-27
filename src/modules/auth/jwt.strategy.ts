@@ -16,13 +16,14 @@ export class JwtStrategy extends PassportStrategy(Strategy, 'jwt') {
     });
   }
 
-  /** Xác thực token jwt */
   async validate(payload: any) {
     const user = await this.userRepository.findOne({
       where: { id: payload.sub, isDeleted: false },
     });
     if (!user) {
-      throw new UnauthorizedException('Không tìm thấy người dùng hoặc tài khoản đã bị khóa');
+      throw new UnauthorizedException(
+        'Không tìm thấy người dùng hoặc tài khoản đã bị khóa',
+      );
     }
     return user;
   }

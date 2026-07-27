@@ -19,6 +19,12 @@ import { EmailModule } from '../email';
 import { EmailController } from '../email/email.controller';
 import { EmployeeAdminController } from '../employee/controllers/department-admin.controller';
 import { EmployeeModule } from '../employee/employee.module';
+import { LayoutAdminController } from '../layout/controllers/layout-admin.controller';
+import { LayoutModule } from '../layout/layout.module';
+import { MediaAdminController } from '../media/controllers/media-admin.controller';
+import { MediaModule } from '../media/media.module';
+import { PlaylistAdminController } from '../playlist/controllers/playlist-admin.controller';
+import { PlaylistModule } from '../playlist/playlist.module';
 import { RoleController } from '../role/role.controller';
 import { RoleModule } from '../role/role.module';
 import { UserController } from '../user/user.controller';
@@ -38,6 +44,9 @@ import { UserModule } from '../user/user.module';
     DeviceGroupAdminController,
     RoleController,
     UserController,
+    MediaAdminController,
+    LayoutAdminController,
+    PlaylistAdminController,
   ],
   imports: [
     AuthModule,
@@ -51,6 +60,9 @@ import { UserModule } from '../user/user.module';
     DeviceGroupModule,
     RoleModule,
     UserModule,
+    MediaModule,
+    LayoutModule,
+    PlaylistModule,
   ],
   exports: [],
 })

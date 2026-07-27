@@ -19,7 +19,7 @@ export class SocketGatewayService implements OnGatewayInit {
   userSockets: Map<string, Set<string>> = new Map();
 
   afterInit(server: Socket) {
-    console.log('Server initialized');
+    return;
   }
 
   handleConnection(client: Socket) {
@@ -30,15 +30,14 @@ export class SocketGatewayService implements OnGatewayInit {
         this.userSockets.set(userId, new Set());
       }
       this.userSockets.get(userId).add(client.id);
-      console.log(
-        `Registered connection socket ${client.id} for user ${userId}`,
-      );
     }
   }
 
   @SubscribeMessage('sendMessage')
-  handleMessage(client: Socket, payload: any): void {
-    console.log('Received message:', payload);
+  handleMessage(client: Socket, payload: any) {
+    return this.server
+      .to([...this.setSocketConnect])
+      .emit('sendMessage', payload);
   }
 
   handleDisconnect(client: Socket) {

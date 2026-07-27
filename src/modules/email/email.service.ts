@@ -32,7 +32,6 @@ export class EmailService {
     return this.emailQueue.add(() => this.transporter.sendMail(mailOptions));
   }
 
-  /** Gửi email xác thực đăng ký tài khoản */
   public async sendEmailVerify(data: { email: string; otpCode: string }) {
     const mailOptions = {
       from: this.senderAddress,
