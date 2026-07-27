@@ -8,11 +8,6 @@ export class ScaleController {
 
   @DefPost('every-minute')
   public async autoRunEveryMinute(@Body() data: { keySecret: string }) {
-    console.log('=============== keySecret============' + data.keySecret);
-    console.log(
-      '=============== process.env.KEY_SECRET============' +
-        process.env.KEY_SECRET,
-    );
     if (!data.keySecret) return null;
     else {
       if (data.keySecret !== process.env.KEY_SECRET) return null;

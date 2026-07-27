@@ -17,6 +17,10 @@ declare namespace NodeJS {
     JWT_EXPIRY: string;
     JWT_REFRESH_TOKEN_SECRET: string;
     JWT_REFRESH_TOKEN_EXPIRY: string;
+    JWT_DEVICE_SECRET: string;
+    JWT_DEVICE_EXPIRY: string;
+    PAIRING_CODE_TTL_SEC: number;
+    DEVICE_HEARTBEAT_TTL_SEC: number;
     AWS_S3_ACCESS_KEY_ID: string;
     AWS_S3_SECRET_ACCESS_KEY: string;
     AWS_S3_BUCKET_NAME: string;

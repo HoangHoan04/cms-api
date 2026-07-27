@@ -3,8 +3,13 @@ import { JwtModule } from '@nestjs/jwt';
 import { PassportModule } from '@nestjs/passport';
 import { configEnv } from '~/config/env';
 import { ChildModule } from '~/core/decorator';
-import { UserRepository, UserTokenRepository } from '~/repositories';
+import {
+  DeviceRepository,
+  UserRepository,
+  UserTokenRepository,
+} from '~/repositories';
 import { TypeOrmExModule } from '~/typeorm';
+import { DeviceJwtStrategy } from './device-jwt.strategy';
 import { JwtStrategy } from './jwt.strategy';
 import { AuthAdminService } from './service/auth-admin.service';
 import { AuthPlayerService } from './service/auth-player.service';
@@ -12,7 +17,12 @@ import { AuthPlayerService } from './service/auth-player.service';
 const { JWT_EXPIRY, JWT_SECRET } = configEnv();
 
 @ChildModule({
-  providers: [AuthAdminService, AuthPlayerService, JwtStrategy],
+  providers: [
+    AuthAdminService,
+    AuthPlayerService,
+    JwtStrategy,
+    DeviceJwtStrategy,
+  ],
   controllers: [],
   exports: [AuthAdminService, AuthPlayerService],
   imports: [
@@ -21,7 +31,11 @@ const { JWT_EXPIRY, JWT_SECRET } = configEnv();
       secret: JWT_SECRET,
       signOptions: { expiresIn: JWT_EXPIRY as any },
     }),
-    TypeOrmExModule.forCustomRepository([UserRepository, UserTokenRepository]),
+    TypeOrmExModule.forCustomRepository([
+      UserRepository,
+      UserTokenRepository,
+      DeviceRepository,
+    ]),
   ],
 })
 export class AuthModule implements NestModule {

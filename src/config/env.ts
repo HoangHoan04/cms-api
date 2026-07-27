@@ -19,6 +19,12 @@ export function configEnv() {
     JWT_EXPIRY: process.env.JWT_EXPIRY,
     JWT_REFRESH_TOKEN_SECRET: process.env.JWT_REFRESH_TOKEN_SECRET,
     JWT_REFRESH_TOKEN_EXPIRY: process.env.JWT_REFRESH_TOKEN_EXPIRY,
+    JWT_DEVICE_SECRET:
+      process.env.JWT_DEVICE_SECRET || `${process.env.JWT_SECRET}_device`,
+    JWT_DEVICE_EXPIRY: process.env.JWT_DEVICE_EXPIRY || '365d',
+    PAIRING_CODE_TTL_SEC: Number(process.env.PAIRING_CODE_TTL_SEC) || 300,
+    DEVICE_HEARTBEAT_TTL_SEC:
+      Number(process.env.DEVICE_HEARTBEAT_TTL_SEC) || 120,
     AWS_S3_ACCESS_KEY_ID: process.env.AWS_S3_ACCESS_KEY_ID,
     AWS_S3_SECRET_ACCESS_KEY: process.env.AWS_S3_SECRET_ACCESS_KEY,
     AWS_S3_BUCKET_NAME: process.env.AWS_S3_BUCKET_NAME,

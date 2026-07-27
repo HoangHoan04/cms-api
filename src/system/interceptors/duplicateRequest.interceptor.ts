@@ -36,6 +36,10 @@ export class DuplicateRequestInterceptor implements NestInterceptor {
       'find',
       'select-box',
       'get',
+      'player',
+      'heartbeat',
+      'content-sync',
+      'proof-of-play',
     ];
     const isWhiteRoute = arrWhiteRoute.some((c) => url.includes(c));
 
@@ -53,7 +57,7 @@ export class DuplicateRequestInterceptor implements NestInterceptor {
       if (checkKey) {
         console.log('duplicate: ', url);
         throw new ConflictException(
-          'Yêu cầu đang được hệ thống xử lý, vui lòng không thao tác nhiều lần.',
+          `Yêu cầu đang được hệ thống xử lý, vui lòng không thao tác nhiều lần. URL: ${url}`,
         );
       }
 

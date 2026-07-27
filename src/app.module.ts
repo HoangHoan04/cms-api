@@ -31,7 +31,6 @@ const globalModules: any[] = [
             'redis-19331.c295.ap-southeast-1-1.ec2.redns.redis-cloud.com',
           port: Number(process.env.REDIS_PORT) || 19331,
           reconnectStrategy: (retries) => {
-            console.log(`Redis reconnect #${retries}`);
             return Math.min(retries * 1000, 5000);
           },
         },

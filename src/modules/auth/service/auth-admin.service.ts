@@ -168,7 +168,6 @@ export class AuthAdminService {
     return { message: 'Đổi mật khẩu thành công' };
   }
 
-  /** lấy thông tin theo user hiện tại */
   async getInfoUser(user: any) {
     const userSession = {
       id: user.id,
@@ -183,7 +182,6 @@ export class AuthAdminService {
     return { data: userSession };
   }
 
-  /** Lấy id uuid */
   getTokenId() {
     return uuidv4();
   }
@@ -209,7 +207,6 @@ export class AuthAdminService {
     return { message: 'Success' };
   }
 
-  /** Lấy hệ điều hành từ user agent */
   private getOsByUserAgent(userAgent: string): string {
     if (!userAgent) return 'Unknown';
     if (userAgent.includes('Windows')) return 'Windows';

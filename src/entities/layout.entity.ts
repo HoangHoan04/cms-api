@@ -26,7 +26,19 @@ export class LayoutEntity extends BaseEntity {
   orientation: string;
 
   @ApiProperty({
-    description: 'Tọa độ và kích thước các phân vùng chia dạng JSONB',
+    description: 'Chiều rộng màn hình (px)',
+  })
+  @Column({ type: 'int', nullable: true, name: 'width', default: 1920 })
+  width: number;
+
+  @ApiProperty({
+    description: 'Chiều cao màn hình (px)',
+  })
+  @Column({ type: 'int', nullable: true, name: 'height', default: 1080 })
+  height: number;
+
+  @ApiProperty({
+    description: 'Toạ độ và kích thước các phần vùng chia dạng JSONB',
   })
   @Column({ type: 'jsonb', nullable: false, name: 'zonesJson' })
   zonesJson: any;
