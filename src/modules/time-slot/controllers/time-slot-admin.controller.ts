@@ -3,12 +3,12 @@ import { ApiBearerAuth, ApiOperation, ApiTags } from '@nestjs/swagger';
 import { JwtAuthGuard } from '~/common/guards';
 import { CurrentUser, DefController, DefPost } from '~/core/decorator';
 import { IdDto, PaginationDto, UserDto } from '~/dto';
-import { TimeSlotService } from '../time-slot.service';
 import {
   CreateTimeSlotDto,
   FilterTimeSlotDto,
   UpdateTimeSlotDto,
 } from '../dto';
+import { TimeSlotService } from '../time-slot.service';
 
 @ApiTags('Admin - Time Slot')
 @DefController('time-slot')
@@ -19,10 +19,7 @@ export class TimeSlotAdminController {
 
   @ApiOperation({ summary: 'Tạo mới khung giờ phát' })
   @DefPost('create')
-  async create(
-    @Body() data: CreateTimeSlotDto,
-    @CurrentUser() user: UserDto,
-  ) {
+  async create(@Body() data: CreateTimeSlotDto, @CurrentUser() user: UserDto) {
     return await this.service.create(user, data);
   }
 
@@ -34,10 +31,7 @@ export class TimeSlotAdminController {
 
   @ApiOperation({ summary: 'Cập nhật khung giờ phát' })
   @DefPost('update')
-  async update(
-    @Body() data: UpdateTimeSlotDto,
-    @CurrentUser() user: UserDto,
-  ) {
+  async update(@Body() data: UpdateTimeSlotDto, @CurrentUser() user: UserDto) {
     return await this.service.update(data, user);
   }
 

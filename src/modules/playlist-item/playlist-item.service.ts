@@ -7,7 +7,7 @@ import {
 import { instanceToPlain } from 'class-transformer';
 import { v4 as uuidv4 } from 'uuid';
 import { EActionLogEnum, EApprovalStatusEnum } from '~/common/enums';
-import { UserDto } from '~/dto';
+import { IdDto, UserDto } from '~/dto';
 import { PlaylistItemEntity } from '~/entities';
 import {
   LayoutRepository,
@@ -18,6 +18,7 @@ import {
 import { ActionLogService } from '../action-log/action-log.service';
 import {
   AddPlaylistItemDto,
+  ListPlaylistItemDto,
   ReorderPlaylistItemsDto,
   UpdatePlaylistItemDto,
 } from './dto';
@@ -32,6 +33,26 @@ export class PlaylistItemService {
     private readonly actionLogService: ActionLogService,
   ) {}
 
+  private async getOwnedPlaylist(playlistId: string, companyId: string) {
+    const playlist = await this.playlistRepo.findOne({
+      where: { id: playlistId, companyId, isDeleted: false },
+    });
+    if (!playlist) throw new NotFoundException('Không tìm thấy playlist');
+    return playlist;
+  }
+
+  private async getEditablePlaylist(playlistId: string, companyId: string) {
+    const playlist = await this.getOwnedPlaylist(playlistId, companyId);
+
+    if (playlist.approvalStatus === EApprovalStatusEnum.APPROVED.code) {
+      throw new ForbiddenException(
+        'Không thể thay đổi nội dung playlist đã được phê duyệt.',
+      );
+    }
+
+    return playlist;
+  }
+
   private async validateZoneId(
     layoutId: string,
     zoneId: string,
@@ -40,36 +61,37 @@ export class PlaylistItemService {
     if (!layout) throw new NotFoundException('Không tìm thấy layout');
 
     const zones: { id: string }[] = layout.zonesJson || [];
-    const zoneExists = zones.some((z) => z.id === zoneId);
-    if (!zoneExists) {
+    if (!zones.some((z) => z.id === zoneId)) {
       throw new BadRequestException(
-        `Zone "${zoneId}" không tồn tại trong layout. Các zone hợp lệ: ${zones.map((z) => z.id).join(', ')}`,
+        `Zone "${zoneId}" không tồn tại trong layout. Các zone hợp lệ: ${zones.map((z) => z.id).join(', ') || '(trống)'}`,
       );
     }
   }
 
-  private async guardApprovedPlaylist(playlistId: string): Promise<void> {
-    const playlist = await this.playlistRepo.findOne({
-      where: { id: playlistId },
+  async listByPlaylist(user: UserDto, dto: ListPlaylistItemDto) {
+    await this.getOwnedPlaylist(dto.playlistId, user.companyId);
+
+    const list = await this.itemRepo.find({
+      where: {
+        playlistId: dto.playlistId,
+        ...(dto.zoneId ? { zoneId: dto.zoneId } : {}),
+      },
+      relations: { media: true },
+      order: { zoneId: 'ASC', sortOrder: 'ASC' },
     });
-    if (!playlist) throw new NotFoundException('Không tìm thấy playlist');
-    if (playlist.approvalStatus === EApprovalStatusEnum.APPROVED.code) {
-      throw new ForbiddenException(
-        'Không thể thay đổi nội dung playlist đã được phê duyệt.',
-      );
-    }
+
+    return { message: 'Thành công', data: list };
   }
 
   async addItem(user: UserDto, dto: AddPlaylistItemDto) {
-    await this.guardApprovedPlaylist(dto.playlistId);
-
-    const playlist = await this.playlistRepo.findOne({
-      where: { id: dto.playlistId },
-    });
+    const playlist = await this.getEditablePlaylist(
+      dto.playlistId,
+      user.companyId,
+    );
     await this.validateZoneId(playlist.layoutId, dto.zoneId);
 
     const media = await this.mediaRepo.findOne({
-      where: { id: dto.mediaId, isDeleted: false },
+      where: { id: dto.mediaId, companyId: user.companyId, isDeleted: false },
     });
     if (!media) throw new NotFoundException('Không tìm thấy media');
 
@@ -103,12 +125,12 @@ export class PlaylistItemService {
     const item = await this.itemRepo.findOne({ where: { id: dto.id } });
     if (!item) throw new NotFoundException('Không tìm thấy playlist item');
 
-    await this.guardApprovedPlaylist(item.playlistId);
+    const playlist = await this.getEditablePlaylist(
+      item.playlistId,
+      user.companyId,
+    );
 
     if (dto.zoneId && dto.zoneId !== item.zoneId) {
-      const playlist = await this.playlistRepo.findOne({
-        where: { id: item.playlistId },
-      });
       await this.validateZoneId(playlist.layoutId, dto.zoneId);
     }
 
@@ -128,7 +150,7 @@ export class PlaylistItemService {
       actionType: EActionLogEnum.UPDATE.code,
       createdByCode: user.id,
       createdByName: user.fullName || user.email,
-      createdNote: `Cập nhật playlist item`,
+      createdNote: 'Cập nhật playlist item',
       oldValue,
       newValue: instanceToPlain(saved),
     });
@@ -136,12 +158,11 @@ export class PlaylistItemService {
     return { message: 'Cập nhật thành công', data: saved };
   }
 
-  async removeItem(user: UserDto, itemId: string) {
-    const item = await this.itemRepo.findOne({ where: { id: itemId } });
+  async removeItem(user: UserDto, data: IdDto) {
+    const item = await this.itemRepo.findOne({ where: { id: data.id } });
     if (!item) throw new NotFoundException('Không tìm thấy playlist item');
 
-    await this.guardApprovedPlaylist(item.playlistId);
-
+    await this.getEditablePlaylist(item.playlistId, user.companyId);
     await this.itemRepo.remove(item);
 
     await this.actionLogService.create({
@@ -150,7 +171,7 @@ export class PlaylistItemService {
       actionType: EActionLogEnum.DELETE.code,
       createdByCode: user.id,
       createdByName: user.fullName || user.email,
-      createdNote: `Xóa media khỏi playlist`,
+      createdNote: 'Xóa media khỏi playlist',
       oldValue: instanceToPlain(item),
       newValue: null,
     });
@@ -159,7 +180,7 @@ export class PlaylistItemService {
   }
 
   async reorderItems(user: UserDto, dto: ReorderPlaylistItemsDto) {
-    await this.guardApprovedPlaylist(dto.playlistId);
+    await this.getEditablePlaylist(dto.playlistId, user.companyId);
 
     const updates = dto.items.map((item) =>
       this.itemRepo.update(
@@ -173,6 +194,17 @@ export class PlaylistItemService {
     );
 
     await Promise.all(updates);
+
+    await this.actionLogService.create({
+      functionId: dto.playlistId,
+      functionType: 'PlaylistEntity',
+      actionType: EActionLogEnum.UPDATE.code,
+      createdByCode: user.id,
+      createdByName: user.fullName || user.email,
+      createdNote: 'Sắp xếp lại thứ tự playlist items',
+      oldValue: null,
+      newValue: { items: dto.items },
+    });
 
     return { message: 'Sắp xếp lại thành công' };
   }

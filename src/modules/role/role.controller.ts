@@ -1,39 +1,32 @@
 import { Body, Param, UseGuards } from '@nestjs/common';
-import { ApiOperation, ApiResponse, ApiTags } from '@nestjs/swagger';
+import { ApiOperation, ApiTags } from '@nestjs/swagger';
 import { JwtAuthGuard } from '~/common/guards';
 import { PermissionGuard } from '~/common/guards/permission';
-import
-  {
-    CurrentUser,
-    DefController,
-    DefGet,
-    DefPatch,
-    DefPost,
-    DefPut,
-  } from '~/core/decorator';
+import {
+  CurrentUser,
+  DefController,
+  DefGet,
+  DefPatch,
+  DefPost,
+  DefPut,
+} from '~/core/decorator';
 import { IdDto, PaginationDto, UserDto } from '~/dto';
-import { RoleEntity } from '~/entities';
-import
-  {
-    PermissionRoleUpdateDto,
-    RoleCreateDto,
-    RoleEmployeeCreateDto,
-    RoleUpdateDto,
-  } from './dto';
+import {
+  PermissionRoleUpdateDto,
+  RoleCreateDto,
+  RoleEmployeeCreateDto,
+  RoleUpdateDto,
+} from './dto';
 import { RoleService } from './role.service';
 
 @ApiTags('Admin - Role')
 @UseGuards(JwtAuthGuard, PermissionGuard)
 @DefController('role')
 export class RoleController {
-  constructor(
-    private readonly service: RoleService,
-  ) {}
+  constructor(private readonly service: RoleService) {}
 
-  @DefPost()
+  @DefPost('create')
   @ApiOperation({ summary: 'Tạo mới' })
-  @ApiResponse({ status: 201, description: 'Tạo thành công', type: RoleEntity })
-  @ApiResponse({ status: 400, description: 'Dữ liệu không hợp lệ' })
   async create(@Body() body: RoleCreateDto, @CurrentUser() user: UserDto) {
     return await this.service.create(user, body);
   }
@@ -58,7 +51,6 @@ export class RoleController {
 
   @DefPost('pagination')
   @ApiOperation({ summary: 'Lấy danh sách với bộ lọc' })
-  @ApiResponse({ status: 200, description: 'Lấy danh sách thành công' })
   async pagination(@Body() body: PaginationDto<any>) {
     return await this.service.pagination(body);
   }
@@ -92,22 +84,14 @@ export class RoleController {
     return await this.service.loadDataEmployeeNotInRole(id);
   }
 
-  @DefPatch()
+  @DefPatch('update')
   @ApiOperation({ summary: 'Cập nhật ' })
-  @ApiResponse({
-    status: 200,
-    description: 'Cập nhật thành công',
-    type: RoleEntity,
-  })
-  @ApiResponse({ status: 404, description: 'Không tìm' })
-  @ApiResponse({ status: 400, description: 'Dữ liệu không hợp lệ' })
   async update(@Body() data: RoleUpdateDto, @CurrentUser() user: UserDto) {
     return await this.service.update(data, user);
   }
 
   @DefPatch('update-permission')
   @ApiOperation({ summary: 'Cập nhật phân quyền' })
-  @ApiResponse({ status: 200, description: 'Cập nhật thành công' })
   async updatePermission(
     @Body() data: PermissionRoleUpdateDto,
     @CurrentUser() user: UserDto,
@@ -117,19 +101,12 @@ export class RoleController {
 
   @DefPut('active')
   @ApiOperation({ summary: 'Ngưng hoạt động / hoạt động lại' })
-  @ApiResponse({
-    status: 200,
-    description: 'Ngưng hoạt động thành công/ hoạt động lại',
-  })
-  @ApiResponse({ status: 404, description: 'Không tìm thấy' })
   async active(@Body() data: IdDto, @CurrentUser() user: UserDto) {
     return await this.service.toggleStatus(data, user);
   }
 
   @DefPost('import')
   @ApiOperation({ summary: 'Tạo mới' })
-  @ApiResponse({ status: 201, description: 'Tạo thành công', type: RoleEntity })
-  @ApiResponse({ status: 400, description: 'Dữ liệu không hợp lệ' })
   async import(
     @Body() createTablePriceDto: RoleCreateDto[],
     @CurrentUser() user: UserDto,
@@ -139,12 +116,6 @@ export class RoleController {
 
   @DefGet(':id')
   @ApiOperation({ summary: 'Lấy thông tin theo ID' })
-  @ApiResponse({
-    status: 200,
-    description: 'Lấy thông tin thành công',
-    type: RoleEntity,
-  })
-  @ApiResponse({ status: 404, description: 'Không tìm thấy' })
   async findById(@Param('id') id: string) {
     return await this.service.findById({ id });
   }

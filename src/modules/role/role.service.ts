@@ -51,8 +51,6 @@ export interface NodePermission {
   isExport?: boolean;
   isImport?: boolean;
   isApproved?: boolean;
-  isResetDRD?: boolean;
-  isResetDUPR?: boolean;
   pathWebs?: string[];
 }
 
@@ -121,6 +119,7 @@ export class RoleService {
 
     const role = new RoleEntity();
     role.id = uuidv4();
+    role.companyId = dto.companyId;
     role.code = dto.code;
     role.name = dto.name;
     role.description = dto.description;
@@ -154,6 +153,7 @@ export class RoleService {
 
     role.updatedBy = user.id;
     role.updatedAt = new Date();
+    if (dto.companyId !== undefined) role.companyId = dto.companyId;
     if (dto.code !== undefined) role.code = dto.code;
     if (dto.name !== undefined) role.name = dto.name;
     if (dto.description !== undefined) role.description = dto.description;

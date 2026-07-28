@@ -17,6 +17,7 @@ import {
   FilterPlaylistDto,
   RejectPlaylistDto,
   UpdatePlaylistDto,
+  UpdatePlaylistStatusDto,
 } from './dto';
 
 @Injectable()
@@ -27,19 +28,27 @@ export class PlaylistService {
     private readonly actionLogService: ActionLogService,
   ) {}
 
+  private async findOwnedPlaylist(
+    id: string,
+    companyId: string,
+    isDeleted = false,
+  ): Promise<PlaylistEntity> {
+    const playlist = await this.repo.findOne({
+      where: { id, companyId, isDeleted },
+    });
+    if (!playlist) throw new NotFoundException('Không tìm thấy playlist');
+    return playlist;
+  }
+
   async pagination(user: UserDto, data: PaginationDto<FilterPlaylistDto>) {
     const whereCon: FindOptionsWhere<PlaylistEntity> = {
       companyId: user.companyId,
     };
 
     if (data.where?.name) whereCon.name = ILike(`%${data.where.name}%`);
-    if (
-      data.where?.approvalStatus !== undefined &&
-      data.where.approvalStatus !== ''
-    )
+    if (data.where?.approvalStatus)
       whereCon.approvalStatus = data.where.approvalStatus;
-    if (data.where?.layoutId !== undefined)
-      whereCon.layoutId = data.where.layoutId;
+    if (data.where?.layoutId) whereCon.layoutId = data.where.layoutId;
     if ([true, false].includes(data.where?.isDeleted))
       whereCon.isDeleted = data.where.isDeleted;
 
@@ -54,21 +63,39 @@ export class PlaylistService {
     return { data: list, total };
   }
 
-  async findById(data: IdDto) {
+  async findById(user: UserDto, data: IdDto) {
     const item = await this.repo.findOne({
-      where: { id: data.id },
+      where: { id: data.id, companyId: user.companyId },
       relations: {
         layout: true,
         playlistItems: { media: true },
+        playlistTargets: {
+          timeSlot: true,
+          device: true,
+          branch: true,
+          deviceGroup: true,
+        },
       },
     });
     if (!item) throw new NotFoundException('Không tìm thấy playlist');
+
+    if (item.playlistItems?.length) {
+      item.playlistItems.sort(
+        (a, b) => a.zoneId.localeCompare(b.zoneId) || a.sortOrder - b.sortOrder,
+      );
+    }
+    if (item.playlistTargets?.length) {
+      item.playlistTargets.sort(
+        (a, b) => b.priority - a.priority || a.createdAt.getTime() - b.createdAt.getTime(),
+      );
+    }
+
     return { message: 'Thành công', data: item };
   }
 
   async create(user: UserDto, dto: CreatePlaylistDto) {
     const layout = await this.layoutRepo.findOne({
-      where: { id: dto.layoutId, isDeleted: false },
+      where: { id: dto.layoutId, companyId: user.companyId, isDeleted: false },
     });
     if (!layout) throw new NotFoundException('Không tìm thấy layout');
 
@@ -98,10 +125,7 @@ export class PlaylistService {
   }
 
   async update(user: UserDto, dto: UpdatePlaylistDto) {
-    const playlist = await this.repo.findOne({
-      where: { id: dto.id, isDeleted: false },
-    });
-    if (!playlist) throw new NotFoundException('Không tìm thấy playlist');
+    const playlist = await this.findOwnedPlaylist(dto.id, user.companyId);
 
     if (playlist.approvalStatus === EApprovalStatusEnum.APPROVED.code) {
       throw new ForbiddenException(
@@ -111,7 +135,11 @@ export class PlaylistService {
 
     if (dto.layoutId && dto.layoutId !== playlist.layoutId) {
       const layout = await this.layoutRepo.findOne({
-        where: { id: dto.layoutId, isDeleted: false },
+        where: {
+          id: dto.layoutId,
+          companyId: user.companyId,
+          isDeleted: false,
+        },
       });
       if (!layout) throw new NotFoundException('Không tìm thấy layout');
     }
@@ -138,8 +166,10 @@ export class PlaylistService {
     return { message: 'Cập nhật thành công', data: saved };
   }
 
-  async toggleStatus(user: UserDto, data: IdDto & { isDeleted: boolean }) {
-    const playlist = await this.repo.findOne({ where: { id: data.id } });
+  async toggleStatus(user: UserDto, data: UpdatePlaylistStatusDto) {
+    const playlist = await this.repo.findOne({
+      where: { id: data.id, companyId: user.companyId },
+    });
     if (!playlist) throw new NotFoundException('Không tìm thấy playlist');
 
     const oldValue = instanceToPlain(playlist);
@@ -164,26 +194,12 @@ export class PlaylistService {
   }
 
   async submitApproval(user: UserDto, data: IdDto) {
-    const playlist = await this.repo.findOne({
-      where: { id: data.id, isDeleted: false },
-    });
-    if (!playlist) throw new NotFoundException('Không tìm thấy playlist');
+    const playlist = await this.findOwnedPlaylist(data.id, user.companyId);
 
-    if (playlist.approvalStatus !== EApprovalStatusEnum.DRAFT.code) {
+    if (playlist.approvalStatus !== EApprovalStatusEnum.DRAFT.code &&
+        playlist.approvalStatus !== EApprovalStatusEnum.REJECTED.code) {
       throw new BadRequestException(
-        `Chỉ có thể gửi duyệt khi playlist ở trạng thái bản nháp. Hiện tại: ${playlist.approvalStatus}`,
-      );
-    }
-
-    if (playlist.approvalStatus === EApprovalStatusEnum.APPROVED.code) {
-      throw new ForbiddenException(
-        'Không thể gửi duyệt playlist đã được phê duyệt. Vui lòng tạo bản nháp mới.',
-      );
-    }
-
-    if (playlist.approvalStatus === EApprovalStatusEnum.REJECTED.code) {
-      throw new ForbiddenException(
-        'Không thể gửi duyệt playlist đã bị từ chối. Không thể gửi yêu cầu duyệt.',
+        `Chỉ có thể gửi duyệt khi playlist ở trạng thái bản nháp hoặc bị từ chối. Hiện tại: ${playlist.approvalStatus}`,
       );
     }
 
@@ -209,10 +225,7 @@ export class PlaylistService {
   }
 
   async approve(user: UserDto, data: IdDto) {
-    const playlist = await this.repo.findOne({
-      where: { id: data.id, isDeleted: false },
-    });
-    if (!playlist) throw new NotFoundException('Không tìm thấy playlist');
+    const playlist = await this.findOwnedPlaylist(data.id, user.companyId);
 
     if (playlist.approvalStatus !== EApprovalStatusEnum.PENDING_APPROVAL.code) {
       throw new BadRequestException(
@@ -244,10 +257,7 @@ export class PlaylistService {
   }
 
   async reject(user: UserDto, dto: RejectPlaylistDto) {
-    const playlist = await this.repo.findOne({
-      where: { id: dto.id, isDeleted: false },
-    });
-    if (!playlist) throw new NotFoundException('Không tìm thấy playlist');
+    const playlist = await this.findOwnedPlaylist(dto.id, user.companyId);
 
     if (playlist.approvalStatus !== EApprovalStatusEnum.PENDING_APPROVAL.code) {
       throw new BadRequestException(
@@ -274,5 +284,23 @@ export class PlaylistService {
     });
 
     return { message: 'Đã từ chối playlist', data: saved };
+  }
+
+  async selectBox(user: UserDto) {
+    const list = await this.repo.find({
+      where: {
+        companyId: user.companyId,
+        isDeleted: false,
+        approvalStatus: EApprovalStatusEnum.APPROVED.code,
+      },
+      select: {
+        id: true,
+        name: true,
+        layoutId: true,
+        approvalStatus: true,
+      },
+      order: { name: 'ASC' },
+    });
+    return { message: 'Thành công', data: list };
   }
 }

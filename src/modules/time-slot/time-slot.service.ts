@@ -1,4 +1,8 @@
-import { Injectable, NotFoundException } from '@nestjs/common';
+import {
+  BadRequestException,
+  Injectable,
+  NotFoundException,
+} from '@nestjs/common';
 import { instanceToPlain } from 'class-transformer';
 import { FindOptionsWhere, ILike } from 'typeorm';
 import { v4 as uuidv4 } from 'uuid';
@@ -7,11 +11,7 @@ import { IdDto, PaginationDto, UserDto } from '~/dto';
 import { TimeSlotEntity } from '~/entities';
 import { TimeSlotRepository } from '~/repositories';
 import { ActionLogService } from '../action-log/action-log.service';
-import {
-  CreateTimeSlotDto,
-  FilterTimeSlotDto,
-  UpdateTimeSlotDto,
-} from './dto';
+import { CreateTimeSlotDto, FilterTimeSlotDto, UpdateTimeSlotDto } from './dto';
 
 @Injectable()
 export class TimeSlotService {
@@ -19,6 +19,21 @@ export class TimeSlotService {
     private readonly repo: TimeSlotRepository,
     private readonly actionLogService: ActionLogService,
   ) {}
+
+  private validateTimeRange(startTime: string, endTime: string): void {
+    const start = new Date(startTime);
+    const end = new Date(endTime);
+    if (Number.isNaN(start.getTime()) || Number.isNaN(end.getTime())) {
+      throw new BadRequestException(
+        'Thời gian bắt đầu hoặc thời gian kết thúc không hợp lệ',
+      );
+    }
+    if (start >= end) {
+      throw new BadRequestException(
+        'Thời gian bắt đầu phải trước thời gian kết thúc',
+      );
+    }
+  }
 
   async pagination(data: PaginationDto<FilterTimeSlotDto>) {
     const whereCon: FindOptionsWhere<TimeSlotEntity> = {};
@@ -44,6 +59,8 @@ export class TimeSlotService {
   }
 
   async create(user: UserDto, dto: CreateTimeSlotDto) {
+    this.validateTimeRange(dto.startTime, dto.endTime);
+
     const entity = new TimeSlotEntity();
     entity.id = uuidv4();
     entity.name = dto.name;
@@ -75,6 +92,10 @@ export class TimeSlotService {
       where: { id: dto.id, isDeleted: false },
     });
     if (!entity) throw new NotFoundException('Không tìm thấy khung giờ phát');
+
+    const startTime = dto.startTime ?? entity.startTime;
+    const endTime = dto.endTime ?? entity.endTime;
+    this.validateTimeRange(startTime, endTime);
 
     const oldValue = instanceToPlain(entity);
 
@@ -112,8 +133,7 @@ export class TimeSlotService {
     entity.updatedAt = new Date();
 
     const saved = await this.repo.save(entity);
-
-    const statusText = entity.isDeleted ? 'Deactivated' : 'Activated';
+    const statusText = entity.isDeleted ? 'Vô hiệu hóa' : 'Kích hoạt';
 
     await this.actionLogService.create({
       functionId: entity.id,
@@ -126,10 +146,7 @@ export class TimeSlotService {
       newValue: instanceToPlain(saved),
     });
 
-    return {
-      message: `${statusText} thành công`,
-      data: saved,
-    };
+    return { message: `${statusText} thành công`, data: saved };
   }
 
   async selectBox() {

@@ -1,0 +1,29 @@
+import { Module } from '@nestjs/common';
+import {
+  BranchRepository,
+  DeviceGroupRepository,
+  DeviceRepository,
+  PlaylistRepository,
+  PlaylistTargetRepository,
+  TimeSlotRepository,
+} from '~/repositories';
+import { TypeOrmExModule } from '~/typeorm';
+import { ActionLogModule } from '../action-log/action-log.module';
+import { PlaylistTargetService } from './playlist-target.service';
+
+@Module({
+  imports: [
+    TypeOrmExModule.forCustomRepository([
+      PlaylistTargetRepository,
+      PlaylistRepository,
+      TimeSlotRepository,
+      DeviceRepository,
+      BranchRepository,
+      DeviceGroupRepository,
+    ]),
+    ActionLogModule,
+  ],
+  providers: [PlaylistTargetService],
+  exports: [PlaylistTargetService],
+})
+export class PlaylistTargetModule {}
