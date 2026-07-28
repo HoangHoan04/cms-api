@@ -46,6 +46,9 @@ lerna-debug.log*
 .temp
 .tmp
 
+# Bo cai player do admin upload len, khong dua vao repo
+/storage
+
 # Runtime data
 pids
 *.pid

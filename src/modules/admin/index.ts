@@ -2,6 +2,8 @@ import { MiddlewareConsumer, NestModule } from '@nestjs/common';
 import { ChildModule } from '~/core/decorator';
 import { ActionLogController } from '../action-log/action-log.controller';
 import { ActionLogModule } from '../action-log/action-log.module';
+import { AppReleaseModule } from '../app-release/app-release.module';
+import { AppReleaseAdminController } from '../app-release/controllers/app-release-admin.controller';
 import { AuthModule } from '../auth';
 import { AdminAuthController } from '../auth/controllers/admin-auth.controller';
 import { BranchModule } from '../branch/branch.module';
@@ -38,6 +40,7 @@ import { UserModule } from '../user/user.module';
     AdminAuthController,
     EmailController,
     ActionLogController,
+    AppReleaseAdminController,
     CompanyAdminController,
     BranchAdminController,
     DepartmentAdminController,
@@ -55,6 +58,7 @@ import { UserModule } from '../user/user.module';
     AuthModule,
     EmailModule,
     ActionLogModule,
+    AppReleaseModule,
     CompanyModule,
     BranchModule,
     DepartmentModule,
