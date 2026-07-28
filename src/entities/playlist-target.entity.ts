@@ -1,91 +1,118 @@
 import { ApiProperty } from '@nestjs/swagger';
 import { Column, Entity, JoinColumn, ManyToOne } from 'typeorm';
-import { ETargetTypeEnum } from '~/common/enums';
+import { ERecurrenceTypeEnum, ETargetTypeEnum } from '~/common/enums';
 import {
   BranchEntity,
   DeviceEntity,
   DeviceGroupEntity,
   PlaylistEntity,
+  TimeSlotEntity,
 } from '.';
 import { BaseEntity } from './base.entity';
 @Entity('playlist_targets')
 export class PlaylistTargetEntity extends BaseEntity {
-  @Column({ type: 'uuid', nullable: false, name: 'playlistId' })
+  @ApiProperty({ description: 'ID playlist' })
+  @Column({ type: 'uuid', nullable: false })
   playlistId: string;
 
+  @ApiProperty({ description: 'ID khung giờ', required: false })
+  @Column({ type: 'uuid', nullable: true })
+  timeSlotId?: string;
+
   @ApiProperty({
-    description: 'Loại phân mục tiêu lịch phát sóng',
+    description: 'Loại đối tượng nhận nội dung',
     enum: ETargetTypeEnum,
   })
-  @Column({
-    type: 'varchar',
-    length: 50,
-    nullable: false,
-  })
+  @Column({ type: 'varchar', length: 50, nullable: false })
   targetType: string;
 
-  @Column({ type: 'uuid', nullable: true, name: 'deviceId' })
+  @ApiProperty({ description: 'ID thiết bị', required: false })
+  @Column({ type: 'uuid', nullable: true })
   deviceId?: string;
 
-  @Column({ type: 'uuid', nullable: true, name: 'branchId' })
+  @ApiProperty({ description: 'ID chi nhánh', required: false })
+  @Column({ type: 'uuid', nullable: true })
   branchId?: string;
 
-  @Column({ type: 'uuid', nullable: true, name: 'deviceGroupId' })
+  @ApiProperty({ description: 'ID nhóm thiết bị', required: false })
+  @Column({ type: 'uuid', nullable: true })
   deviceGroupId?: string;
 
-  @ApiProperty({ description: 'Ngày bắt đầu có hiệu lực hiển thị' })
-  @Column({ type: 'date', nullable: false, name: 'startDate' })
+  @ApiProperty({ description: 'Ngày bắt đầu hiệu lực' })
+  @Column({ type: 'timestamptz', nullable: false })
   startDate: Date;
 
-  @ApiProperty({ description: 'Ngày chấm dứt hiệu lực hiển thị' })
-  @Column({ type: 'date', nullable: false, name: 'endDate' })
+  @ApiProperty({ description: 'Ngày kết thúc hiệu lực' })
+  @Column({ type: 'timestamptz', nullable: false })
   endDate: Date;
 
-  @ApiProperty({ description: 'Khung giờ mở màn hình phát trong ngày' })
+  @ApiProperty({ description: 'Kiểu lặp lại', enum: ERecurrenceTypeEnum })
   @Column({
-    type: 'time',
-    default: '00:00:00',
+    type: 'varchar',
+    length: 20,
+    default: ERecurrenceTypeEnum.NONE.code,
     nullable: false,
-    name: 'startTime',
   })
-  startTime: string;
+  recurrenceType: string;
+
+  @ApiProperty({ description: 'Khoảng lặp (VD: mỗi 2 tuần)', required: false })
+  @Column({ type: 'int', nullable: true })
+  recurrenceInterval?: number;
 
   @ApiProperty({
-    description: 'Khung giờ tắt / kết thúc chu kỳ phát trong ngày',
+    description: 'Các thứ trong tuần áp dụng khi WEEKLY, VD "1,2,3,4,5"',
+    required: false,
   })
-  @Column({
-    type: 'time',
-    default: '23:59:59',
-    nullable: false,
-    name: 'endTime',
-  })
-  endTime: string;
+  @Column({ type: 'varchar', length: 20, nullable: true })
+  recurrenceDaysOfWeek?: string;
+
+  @ApiProperty({ description: 'Ngày kết thúc lặp lại', required: false })
+  @Column({ type: 'timestamptz', nullable: true })
+  recurrenceEndDate?: Date;
 
   @ApiProperty({
-    description:
-      'Chuỗi danh sách các thứ trong tuần lặp lại, ví dụ "1,2,3,4,5"',
+    description: 'Độ ưu tiên khi trùng lịch, số càng cao càng ưu tiên',
   })
-  @Column({ type: 'varchar', length: 20, nullable: false, name: 'repeatDays' })
-  repeatDays: string;
-
-  @ApiProperty({ description: 'Độ ưu tiên phát sóng khi bị trùng lặp lịch' })
-  @Column({ type: 'int', default: 1, nullable: false, name: 'priority' })
+  @Column({ type: 'int', default: 1, nullable: false })
   priority: number;
 
-  @ApiProperty({ description: 'Bật / tắt nhanh chiến dịch' })
-  @Column({
-    type: 'boolean',
-    default: true,
-    nullable: false,
-    name: 'isActive',
-  })
+  @ApiProperty({ description: 'Bật / tắt lịch' })
+  @Column({ type: 'boolean', default: true, nullable: false })
   isActive: boolean;
+
+  @ApiProperty({ description: 'Loại sự kiện ', required: false })
+  @Column({ type: 'varchar', length: 50, nullable: true })
+  eventType?: string;
+
+  @ApiProperty({ description: 'Tên sự kiện ', required: false })
+  @Column({ type: 'varchar', length: 200, nullable: true })
+  eventName?: string;
+
+  @ApiProperty({ description: 'Tỉ lệ chiếm sóng 0-100%', required: false })
+  @Column({ type: 'int', nullable: true })
+  airRatio?: number;
+
+  @ApiProperty({ description: 'Số lượt phát tối đa mỗi giờ', required: false })
+  @Column({ type: 'int', nullable: true })
+  maxPlaysPerHour?: number;
+
+  @ApiProperty({ description: 'Định vị địa lý (JSON)', required: false })
+  @Column({ type: 'jsonb', nullable: true })
+  geoLocation?: any;
+
+  @ApiProperty({ description: 'Tiêu chí bổ sung', required: false })
+  @Column({ type: 'varchar', length: 255, nullable: true })
+  criteria?: string;
 
   @ManyToOne(() => PlaylistEntity, (playlist) => playlist.playlistTargets, {
     onDelete: 'CASCADE',
   })
   @JoinColumn({ name: 'playlistId' })
   playlist: PlaylistEntity;
+
+  @ManyToOne(() => TimeSlotEntity, { onDelete: 'SET NULL' })
+  @JoinColumn({ name: 'timeSlotId' })
+  timeSlot?: TimeSlotEntity;
 
   @ManyToOne(() => DeviceEntity, (device) => device.playlistTargets, {
     onDelete: 'CASCADE',
@@ -102,6 +129,6 @@ export class PlaylistTargetEntity extends BaseEntity {
   @ManyToOne(() => DeviceGroupEntity, (group) => group.playlistTargets, {
     onDelete: 'CASCADE',
   })
-  @JoinColumn({ name: 'device_groupId' })
+  @JoinColumn({ name: 'deviceGroupId' })
   deviceGroup?: DeviceGroupEntity;
 }

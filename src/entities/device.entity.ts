@@ -29,58 +29,45 @@ import { BaseEntity } from './base.entity';
 
 @Entity('devices')
 export class DeviceEntity extends BaseEntity {
-  @Column({ type: 'uuid', nullable: false, name: 'branchId' })
+  @ApiProperty({ description: 'ID chi nhánh' })
+  @Column({ type: 'uuid', nullable: false })
   branchId: string;
 
-  @Column({ type: 'uuid', nullable: true, name: 'groupId' })
+  @ApiProperty({ description: 'ID nhóm thiết bị' })
+  @Column({ type: 'uuid', nullable: true })
   groupId?: string;
 
   @ApiProperty({ description: 'Tên hiển thị thiết bị' })
-  @Column({ type: 'varchar', length: 100, nullable: false, name: 'name' })
+  @Column({ type: 'varchar', length: 100, nullable: false })
   name: string;
 
   @ApiProperty({
     description: 'Mã định danh phần cứng duy nhất (MAC/UUID Box)',
   })
-  @Column({
-    type: 'varchar',
-    length: 100,
-    unique: true,
-    nullable: false,
-    name: 'deviceCode',
-  })
+  @Column({ type: 'varchar', length: 100, unique: true, nullable: false })
   deviceCode: string;
 
   @ApiProperty({ description: 'Hệ điều hành Player', enum: EOsTypeEnum })
-  @Column({ type: 'varchar', length: 100, nullable: true, name: 'osType' })
+  @Column({ type: 'varchar', length: 100, nullable: true })
   osType?: string;
 
   @ApiProperty({ description: 'Phiên bản app Player đang chạy' })
-  @Column({ type: 'varchar', length: 20, nullable: true, name: 'appVersion' })
+  @Column({ type: 'varchar', length: 20, nullable: true })
   appVersion?: string;
 
   @ApiProperty({ description: 'Địa chỉ IP hiện tại của thiết bị' })
-  @Column({ type: 'varchar', length: 45, nullable: true, name: 'ipAddress' })
+  @Column({ type: 'varchar', length: 45, nullable: true })
   ipAddress?: string;
 
-  @Column({ type: 'uuid', nullable: true, name: 'screenResolutionId' })
+  @ApiProperty({ description: 'ID độ phân giải màn hình' })
+  @Column({ type: 'uuid', nullable: true })
   screenResolutionId?: string;
-
-  @ApiProperty({ description: 'Độ phân giải màn hình, VD 1920x1080' })
-  @Column({
-    type: 'varchar',
-    length: 20,
-    nullable: true,
-    name: 'screenResolution',
-  })
-  screenResolution?: string;
 
   @ApiProperty({ description: 'Chiều hiển thị', enum: EOrientationTypeEnum })
   @Column({
     type: 'varchar',
     length: 100,
     default: EOrientationTypeEnum.LANDSCAPE.code,
-    name: 'orientation',
   })
   orientation: string;
 
@@ -89,143 +76,182 @@ export class DeviceEntity extends BaseEntity {
     type: 'varchar',
     length: 100,
     default: EDeviceStatusEnum.PENDING_ACTIVATION.code,
-    name: 'status',
   })
   status: string;
 
-  @Column({ type: 'timestamptz', nullable: true, name: 'lastPingAt' })
+  @ApiProperty({ description: 'Thời điểm thiết bị ping lần cuối' })
+  @Column({ type: 'timestamptz', nullable: true })
   lastPingAt?: Date;
 
-  @Column({ type: 'timestamptz', nullable: true, name: 'activatedAt' })
+  @ApiProperty({ description: 'Thời điểm thiết bị được kích hoạt' })
+  @Column({ type: 'timestamptz', nullable: true })
   activatedAt?: Date;
 
   @ApiProperty({ description: 'Tên màn hình thực tế từ Player' })
-  @Column({ type: 'varchar', length: 100, nullable: true, name: 'screenName' })
+  @Column({ type: 'varchar', length: 100, nullable: true })
   screenName?: string;
 
   @ApiProperty({ description: 'Loại màn hình' })
-  @Column({ type: 'varchar', length: 50, nullable: true, name: 'screenType' })
+  @Column({ type: 'varchar', length: 50, nullable: true })
   screenType?: string;
 
   @ApiProperty({ description: 'Mô tả thiết bị' })
-  @Column({ type: 'text', nullable: true, name: 'description' })
+  @Column({ type: 'text', nullable: true })
   description?: string;
 
   @ApiProperty({ description: 'Địa chỉ MAC phần cứng' })
-  @Column({ type: 'varchar', length: 50, nullable: true, name: 'macAddress' })
+  @Column({ type: 'varchar', length: 50, nullable: true })
   macAddress?: string;
 
   @ApiProperty({ description: 'Ngôn ngữ hiển thị' })
-  @Column({ type: 'varchar', length: 20, nullable: true, name: 'language' })
+  @Column({ type: 'varchar', length: 20, nullable: true })
   language?: string;
 
-  @Column({ type: 'decimal', precision: 10, scale: 7, nullable: true, name: 'latitude' })
+  @ApiProperty({ description: 'Vị trí địa lý (vĩ độ - latitude)' })
+  @Column({ type: 'decimal', precision: 10, scale: 7, nullable: true })
   latitude?: number;
 
-  @Column({ type: 'decimal', precision: 10, scale: 7, nullable: true, name: 'longitude' })
+  @ApiProperty({ description: 'Vị trí địa lý (kinh độ - longitude)' })
+  @Column({ type: 'decimal', precision: 10, scale: 7, nullable: true })
   longitude?: number;
 
-  @Column({ type: 'int', nullable: true, name: 'storageTotalMb' })
+  @ApiProperty({ description: 'Tổng dung lượng lưu trữ (MB)' })
+  @Column({ type: 'int', nullable: true })
   storageTotalMb?: number;
 
-  @Column({ type: 'int', nullable: true, name: 'storageFreeMb' })
+  @ApiProperty({ description: 'Dung lượng lưu trữ còn trống (MB)' })
+  @Column({ type: 'int', nullable: true })
   storageFreeMb?: number;
 
-  @Column({ type: 'decimal', precision: 5, scale: 2, nullable: true, name: 'ramUsagePercent' })
+  @ApiProperty({ description: 'Phần trăm sử dụng RAM' })
+  @Column({ type: 'decimal', precision: 5, scale: 2, nullable: true })
   ramUsagePercent?: number;
 
-  @Column({ type: 'varchar', length: 100, nullable: true, name: 'screenLabel' })
+  @ApiProperty({ description: 'Nhãn màn hình' })
+  @Column({ type: 'varchar', length: 100, nullable: true })
   screenLabel?: string;
 
-  @Column({ type: 'boolean', default: false, name: 'defaultInterleave' })
+  @ApiProperty({
+    description: 'Bật chế độ xen kẽ nội dung mặc định (default interleave)',
+  })
+  @Column({ type: 'boolean', default: false })
   defaultInterleave: boolean;
 
-  @Column({ type: 'boolean', default: false, name: 'emailAlertsEnabled' })
+  @ApiProperty({ description: 'Kích hoạt cảnh báo email' })
+  @Column({ type: 'boolean', default: false })
   emailAlertsEnabled: boolean;
 
-  @Column({ type: 'jsonb', nullable: true, name: 'alertEmails' })
+  @ApiProperty({ description: 'Danh sách email nhận cảnh báo' })
+  @Column({ type: 'jsonb', nullable: true })
   alertEmails?: string[];
 
-  @Column({ type: 'jsonb', nullable: true, name: 'screenConfig' })
+  @ApiProperty({ description: 'Cấu hình màn hình (JSON)' })
+  @Column({ type: 'jsonb', nullable: true })
   screenConfig?: Record<string, unknown>;
 
-  @Column({ type: 'boolean', default: true, name: 'isSupported' })
+  @ApiProperty({ description: 'Có hỗ trợ CMS không?' })
+  @Column({ type: 'boolean', default: true })
   isSupported: boolean;
 
-  @Column({ type: 'varchar', length: 50, nullable: true, name: 'timezone' })
+  @ApiProperty({ description: 'Timezone thiết bị' })
+  @Column({ type: 'varchar', length: 50, nullable: true })
   timezone?: string;
 
-  @Column({ type: 'varchar', length: 255, nullable: true, name: 'remoteServerUrl' })
+  @ApiProperty({ description: 'URL server điều khiển từ xa' })
+  @Column({ type: 'varchar', length: 255, nullable: true })
   remoteServerUrl?: string;
 
-  @Column({ type: 'boolean', default: false, name: 'sharingEnabled' })
+  @ApiProperty({ description: 'Cho phép chia sẻ thiết bị' })
+  @Column({ type: 'boolean', default: false })
   sharingEnabled: boolean;
 
-  @Column({ type: 'int', nullable: true, name: 'bandwidthLimitMbps' })
+  @ApiProperty({ description: 'Giới hạn băng thông (Mbps)' })
+  @Column({ type: 'int', nullable: true })
   bandwidthLimitMbps?: number;
 
-  @Column({ type: 'varchar', length: 255, nullable: true, name: 'commercialLicenseKey' })
+  @ApiProperty({ description: 'Mã bản quyền thương mại' })
+  @Column({ type: 'varchar', length: 255, nullable: true })
   commercialLicenseKey?: string;
 
-  @Column({ type: 'boolean', default: false, name: 'cmsTransferEnabled' })
+  @ApiProperty({ description: 'Cho phép đồng bộ dữ liệu với CMS' })
+  @Column({ type: 'boolean', default: false })
   cmsTransferEnabled: boolean;
 
-  @Column({ type: 'boolean', default: false, name: 'isMobile' })
+  @ApiProperty({ description: 'Là thiết bị di động?' })
+  @Column({ type: 'boolean', default: false })
   isMobile: boolean;
 
-  @Column({ type: 'boolean', default: false, name: 'isOutdoor' })
+  @ApiProperty({ description: 'Là thiết bị ngoài trời?' })
+  @Column({ type: 'boolean', default: false })
   isOutdoor: boolean;
 
-  @Column({ type: 'varchar', length: 100, nullable: true, name: 'customId' })
+  @ApiProperty({ description: 'Mã số nhận diện thiết bị (do người dùng đặt)' })
+  @Column({ type: 'varchar', length: 100, nullable: true })
   customId?: string;
 
-  @Column({ type: 'decimal', precision: 12, scale: 4, nullable: true, name: 'costPerPlay' })
+  @ApiProperty({ description: 'Chi phí phát mỗi lần (USD)' })
+  @Column({ type: 'decimal', precision: 12, scale: 4, nullable: true })
   costPerPlay?: number;
 
-  @Column({ type: 'int', nullable: true, name: 'displaysPerPlay' })
+  @ApiProperty({ description: 'Số màn hình phát cùng lúc' })
+  @Column({ type: 'int', nullable: true })
   displaysPerPlay?: number;
 
-  @Column({ type: 'varchar', length: 50, nullable: true, name: 'osVersion' })
+  @ApiProperty({ description: 'Phiên bản hệ điều hành' })
+  @Column({ type: 'varchar', length: 50, nullable: true })
   osVersion?: string;
 
-  @Column({ type: 'varchar', length: 50, nullable: true, name: 'osSdk' })
+  @ApiProperty({ description: 'Phiên bản SDK/API level của hệ điều hành' })
+  @Column({ type: 'varchar', length: 50, nullable: true })
   osSdk?: string;
 
-  @Column({ type: 'varchar', length: 100, nullable: true, name: 'manufacturer' })
+  @ApiProperty({ description: 'Nhà sản xuất thiết bị' })
+  @Column({ type: 'varchar', length: 100, nullable: true })
   manufacturer?: string;
 
-  @Column({ type: 'varchar', length: 100, nullable: true, name: 'brand' })
+  @ApiProperty({ description: 'Thương hiệu thiết bị' })
+  @Column({ type: 'varchar', length: 100, nullable: true })
   brand?: string;
 
-  @Column({ type: 'varchar', length: 100, nullable: true, name: 'model' })
+  @ApiProperty({ description: 'Mã/dòng model thiết bị' })
+  @Column({ type: 'varchar', length: 100, nullable: true })
   model?: string;
 
-  @Column({ type: 'timestamptz', nullable: true, name: 'lastLoginAt' })
+  @ApiProperty({ description: 'Thời điểm đăng nhập lần cuối' })
+  @Column({ type: 'timestamptz', nullable: true })
   lastLoginAt?: Date;
 
-  @Column({ type: 'int', nullable: true, name: 'screenWidth' })
+  @ApiProperty({ description: 'Chiều rộng màn hình (px)' })
+  @Column({ type: 'int', nullable: true })
   screenWidth?: number;
 
-  @Column({ type: 'int', nullable: true, name: 'screenHeight' })
+  @ApiProperty({ description: 'Chiều cao màn hình (px)' })
+  @Column({ type: 'int', nullable: true })
   screenHeight?: number;
 
-  @Column({ type: 'uuid', nullable: true, name: 'currentLayoutId' })
+  @ApiProperty({
+    description: 'ID layout (bố cục hiển thị) hiện tại đang áp dụng',
+  })
+  @Column({ type: 'uuid', nullable: true })
   currentLayoutId?: string;
 
-  @Column({ type: 'varchar', length: 100, nullable: true, name: 'currentLayoutName' })
+  @ApiProperty({ description: 'Tên layout hiện tại đang áp dụng' })
+  @Column({ type: 'varchar', length: 100, nullable: true })
   currentLayoutName?: string;
 
-  @Column({ type: 'varchar', length: 50, nullable: true, name: 'lastCommandType' })
+  @ApiProperty({ description: 'Loại lệnh gần nhất gửi tới thiết bị' })
+  @Column({ type: 'varchar', length: 50, nullable: true })
   lastCommandType?: string;
 
-  @Column({ type: 'timestamptz', nullable: true, name: 'lastCommandAt' })
+  @ApiProperty({ description: 'Thời điểm gửi lệnh gần nhất tới thiết bị' })
+  @Column({ type: 'timestamptz', nullable: true })
   lastCommandAt?: Date;
 
   @ManyToOne(() => ScreenResolutionEntity, {
     onDelete: 'SET NULL',
   })
   @JoinColumn({ name: 'screenResolutionId' })
-  screenResolutionEntity?: ScreenResolutionEntity;
+  screenResolutions?: ScreenResolutionEntity;
 
   @ManyToOne(() => BranchEntity, (branch) => branch.devices, {
     onDelete: 'CASCADE',

@@ -1,28 +1,51 @@
+import { ApiProperty } from '@nestjs/swagger';
 import { Column, Entity, JoinColumn, ManyToOne } from 'typeorm';
 import { UserEntity } from '.';
 import { BaseEntity } from './base.entity';
 
 @Entity('user_tokens')
 export class UserTokenEntity extends BaseEntity {
-  @Column({ type: 'uuid', nullable: false, name: 'userId' })
+  @ApiProperty({ description: 'ID người dùng sở hữu token' })
+  @Column({ type: 'uuid', nullable: false })
   userId: string;
 
-  @Column({ type: 'text', nullable: true, name: 'accessToken' })
+  @ApiProperty({ description: 'Access token đăng nhập (JWT)', required: false })
+  @Column({ type: 'text', nullable: true })
   accessToken?: string;
 
-  @Column({ type: 'text', nullable: true, name: 'refreshToken' })
+  @ApiProperty({
+    description: 'Refresh token dùng để cấp lại access token',
+    required: false,
+  })
+  @Column({ type: 'text', nullable: true })
   refreshToken?: string;
 
-  @Column({ type: 'text', nullable: true, name: 'ipAddress' })
+  @ApiProperty({
+    description: 'Địa chỉ IP tại thời điểm đăng nhập',
+    required: false,
+  })
+  @Column({ type: 'text', nullable: true })
   ipAddress?: string;
 
-  @Column({ type: 'varchar', length: 100, nullable: true, name: 'clientType' })
+  @ApiProperty({
+    description: 'Loại thiết bị/client đăng nhập (web, mobile, ...)',
+    required: false,
+  })
+  @Column({ type: 'varchar', length: 100, nullable: true })
   clientType?: string;
 
-  @Column({ type: 'varchar', length: 100, nullable: true, name: 'tokenId' })
+  @ApiProperty({
+    description: 'Mã định danh phiên token (dùng để thu hồi/kiểm tra token)',
+    required: false,
+  })
+  @Column({ type: 'varchar', length: 100, nullable: true })
   tokenId?: string;
 
-  @Column({ type: 'text', nullable: true, name: 'note' })
+  @ApiProperty({
+    description: 'Ghi chú thêm về phiên đăng nhập',
+    required: false,
+  })
+  @Column({ type: 'text', nullable: true })
   note?: string;
 
   @ManyToOne(() => UserEntity, (user) => user.userTokens, {

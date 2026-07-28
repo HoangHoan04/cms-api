@@ -12,10 +12,14 @@ import { BaseEntity } from './base.entity';
 
 @Entity('emergency_broadcasts')
 export class EmergencyBroadcastEntity extends BaseEntity {
-  @Column({ type: 'uuid', nullable: false, name: 'companyId' })
+  @ApiProperty({ description: 'ID công ty sở hữu thông báo khẩn cấp' })
+  @Column({ type: 'uuid', nullable: false })
   companyId: string;
 
-  @Column({ type: 'uuid', nullable: false, name: 'mediaId' })
+  @ApiProperty({
+    description: 'ID media (nội dung/hình ảnh/video) dùng để phát khẩn cấp',
+  })
+  @Column({ type: 'uuid', nullable: false })
   mediaId: string;
 
   @ApiProperty({
@@ -29,38 +33,46 @@ export class EmergencyBroadcastEntity extends BaseEntity {
   })
   targetType: string;
 
-  @Column({ type: 'uuid', nullable: true, name: 'deviceId' })
+  @ApiProperty({
+    description:
+      'ID thiết bị đích (nếu phạm vi phân phối là 1 thiết bị cụ thể)',
+  })
+  @Column({ type: 'uuid', nullable: true })
   deviceId?: string;
 
-  @Column({ type: 'uuid', nullable: true, name: 'branchId' })
+  @ApiProperty({
+    description: 'ID chi nhánh đích (nếu phạm vi phân phối là theo chi nhánh)',
+  })
+  @Column({ type: 'uuid', nullable: true })
   branchId?: string;
 
-  @Column({ type: 'uuid', nullable: true, name: 'deviceGroupId' })
+  @ApiProperty({
+    description:
+      'ID nhóm thiết bị đích (nếu phạm vi phân phối là theo nhóm thiết bị)',
+  })
+  @Column({ type: 'uuid', nullable: true })
   deviceGroupId?: string;
 
   @ApiProperty({
     description: 'Nội dung thông báo dạng văn bản overlay đè lên',
   })
-  @Column({ type: 'text', nullable: true, name: 'message' })
+  @Column({ type: 'text', nullable: true })
   message?: string;
 
+  @ApiProperty({ description: 'Thời điểm bắt đầu phát thông báo khẩn cấp' })
   @Column({
     type: 'timestamptz',
     default: () => 'CURRENT_TIMESTAMP',
     nullable: false,
-    name: 'startsAt',
   })
   startsAt: Date;
 
-  @Column({ type: 'timestamptz', nullable: false, name: 'expiresAt' })
+  @ApiProperty({ description: 'Thời điểm thông báo khẩn cấp hết hạn' })
+  @Column({ type: 'timestamptz', nullable: false })
   expiresAt: Date;
 
-  @Column({
-    type: 'boolean',
-    default: true,
-    nullable: false,
-    name: 'is_active',
-  })
+  @ApiProperty({ description: 'Thông báo khẩn cấp có đang hoạt động không' })
+  @Column({ type: 'boolean', default: true, nullable: false })
   isActive: boolean;
 
   @ManyToOne(() => CompanyEntity, (company) => company.emergencyBroadcasts, {

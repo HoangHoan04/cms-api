@@ -4,10 +4,8 @@ import {
   NotFoundException,
 } from '@nestjs/common';
 import { instanceToPlain } from 'class-transformer';
-import { v4 as uuidv4 } from 'uuid';
-import { EActionLogEnum, EApprovalStatusEnum } from '~/common/enums';
+import { EActionLogEnum } from '~/common/enums';
 import { UserDto } from '~/dto';
-import { PlaylistTargetEntity } from '~/entities';
 import {
   BranchRepository,
   DeviceGroupRepository,
@@ -70,85 +68,9 @@ export class PlaylistTargetService {
     }
   }
 
-  async create(user: UserDto, dto: CreatePlaylistTargetDto) {
-    const playlist = await this.playlistRepo.findOne({
-      where: { id: dto.playlistId },
-    });
-    if (!playlist) throw new NotFoundException('Không tìm thấy playlist');
-    if (playlist.approvalStatus !== EApprovalStatusEnum.APPROVED.code) {
-      throw new BadRequestException(
-        `Chỉ có thể gán lịch phát cho playlist đã được APPROVED. Trạng thái hiện tại: ${playlist.approvalStatus}`,
-      );
-    }
+  async create(user: UserDto, dto: CreatePlaylistTargetDto) {}
 
-    await this.validateTarget(dto);
-
-    const target = new PlaylistTargetEntity();
-    target.id = uuidv4();
-    target.playlistId = dto.playlistId;
-    target.targetType = dto.targetType;
-    target.deviceId = dto.deviceId;
-    target.branchId = dto.branchId;
-    target.deviceGroupId = dto.deviceGroupId;
-    target.startDate = new Date(dto.startDate) as any;
-    target.endDate = new Date(dto.endDate) as any;
-    target.startTime = dto.startTime ?? '00:00:00';
-    target.endTime = dto.endTime ?? '23:59:59';
-    target.repeatDays = dto.repeatDays;
-    target.priority = dto.priority ?? 1;
-    target.isActive = dto.isActive ?? true;
-    target.createdBy = user.id;
-    target.createdAt = new Date();
-
-    const saved = await this.targetRepo.save(target);
-
-    await this.actionLogService.create({
-      functionId: dto.playlistId,
-      functionType: 'PlaylistEntity',
-      actionType: EActionLogEnum.UPDATE.code,
-      createdByCode: user.id,
-      createdByName: user.fullName || user.email,
-      createdNote: `Thêm lịch phát cho playlist: ${playlist.name} (${dto.targetType})`,
-      oldValue: null,
-      newValue: instanceToPlain(saved),
-    });
-
-    return { message: 'Tạo lịch phát thành công', data: saved };
-  }
-
-  async update(user: UserDto, dto: UpdatePlaylistTargetDto) {
-    const target = await this.targetRepo.findOne({ where: { id: dto.id } });
-    if (!target) throw new NotFoundException('Không tìm thấy lịch phát');
-
-    const oldValue = instanceToPlain(target);
-
-    if (dto.startDate !== undefined)
-      target.startDate = new Date(dto.startDate) as any;
-    if (dto.endDate !== undefined)
-      target.endDate = new Date(dto.endDate) as any;
-    if (dto.startTime !== undefined) target.startTime = dto.startTime;
-    if (dto.endTime !== undefined) target.endTime = dto.endTime;
-    if (dto.repeatDays !== undefined) target.repeatDays = dto.repeatDays;
-    if (dto.priority !== undefined) target.priority = dto.priority;
-    if (dto.isActive !== undefined) target.isActive = dto.isActive;
-    target.updatedBy = user.id;
-    target.updatedAt = new Date();
-
-    const saved = await this.targetRepo.save(target);
-
-    await this.actionLogService.create({
-      functionId: target.playlistId,
-      functionType: 'PlaylistEntity',
-      actionType: EActionLogEnum.UPDATE.code,
-      createdByCode: user.id,
-      createdByName: user.fullName || user.email,
-      createdNote: `Cập nhật lịch phát`,
-      oldValue,
-      newValue: instanceToPlain(saved),
-    });
-
-    return { message: 'Cập nhật thành công', data: saved };
-  }
+  async update(user: UserDto, dto: UpdatePlaylistTargetDto) {}
 
   async delete(user: UserDto, id: string) {
     const target = await this.targetRepo.findOne({ where: { id } });

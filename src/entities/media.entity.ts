@@ -11,31 +11,32 @@ import {
 import { BaseEntity } from './base.entity';
 @Entity('medias')
 export class MediaEntity extends BaseEntity {
-  @Column({ type: 'uuid', nullable: false, name: 'companyId' })
+  @ApiProperty({ description: 'ID công ty sở hữu media' })
+  @Column({ type: 'uuid', nullable: false })
   companyId: string;
 
   @ApiProperty({ description: 'Tên hiển thị file media' })
-  @Column({ type: 'varchar', length: 255, nullable: false, name: 'name' })
+  @Column({ type: 'varchar', length: 255, nullable: false })
   name: string;
 
   @ApiProperty({ description: 'Đường dẫn file trên CDN/Storage' })
-  @Column({ type: 'text', nullable: false, name: 'fileUrl' })
+  @Column({ type: 'text', nullable: false })
   fileUrl: string;
 
   @ApiProperty({ description: 'Định dạng tài nguyên số', enum: EFileTypeEnum })
-  @Column({ type: 'varchar', length: 50, nullable: false, name: 'fileType' })
+  @Column({ type: 'varchar', length: 50, nullable: false })
   fileType: string;
 
   @ApiProperty({ description: 'Dung lượng file tính bằng bytes' })
-  @Column({ type: 'bigint', nullable: false, name: 'fileSize' })
+  @Column({ type: 'bigint', nullable: false })
   fileSize: number;
 
   @ApiProperty({ description: 'Thời lượng mặc định của video/audio (giây)' })
-  @Column({ type: 'int', default: 0, name: 'duration' })
+  @Column({ type: 'int', default: 0 })
   duration: number;
 
   @ApiProperty({ description: 'Mã SHA-256 đối chiếu toàn vẹn tệp tin' })
-  @Column({ type: 'varchar', length: 64, nullable: true, name: 'checksum' })
+  @Column({ type: 'varchar', length: 64, nullable: true })
   checksum?: string;
 
   @ManyToOne(() => CompanyEntity, (company) => company.medias, {

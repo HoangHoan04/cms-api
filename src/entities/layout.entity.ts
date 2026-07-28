@@ -6,11 +6,12 @@ import { BaseEntity } from './base.entity';
 
 @Entity('layouts')
 export class LayoutEntity extends BaseEntity {
-  @Column({ type: 'uuid', nullable: false, name: 'companyId' })
+  @ApiProperty({ description: 'ID công ty sở hữu bố cục (layout)' })
+  @Column({ type: 'uuid', nullable: false })
   companyId: string;
 
   @ApiProperty({ description: 'Tên bố cục chia vùng màn hình' })
-  @Column({ type: 'varchar', length: 100, nullable: false, name: 'name' })
+  @Column({ type: 'varchar', length: 100, nullable: false })
   name: string;
 
   @ApiProperty({
@@ -21,26 +22,25 @@ export class LayoutEntity extends BaseEntity {
     type: 'varchar',
     length: 50,
     default: EOrientationTypeEnum.LANDSCAPE.code,
-    name: 'orientation',
   })
   orientation: string;
 
   @ApiProperty({
     description: 'Chiều rộng màn hình (px)',
   })
-  @Column({ type: 'int', nullable: true, name: 'width', default: 1920 })
+  @Column({ type: 'int', nullable: true, default: 1920 })
   width: number;
 
   @ApiProperty({
     description: 'Chiều cao màn hình (px)',
   })
-  @Column({ type: 'int', nullable: true, name: 'height', default: 1080 })
+  @Column({ type: 'int', nullable: true, default: 1080 })
   height: number;
 
   @ApiProperty({
     description: 'Toạ độ và kích thước các phần vùng chia dạng JSONB',
   })
-  @Column({ type: 'jsonb', nullable: false, name: 'zonesJson' })
+  @Column({ type: 'jsonb', nullable: false })
   zonesJson: any;
 
   @ManyToOne(() => CompanyEntity, (company) => company.layouts, {

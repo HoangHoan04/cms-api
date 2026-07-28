@@ -6,37 +6,38 @@ import { BaseEntity } from './base.entity';
 
 @Entity('proof_of_plays')
 export class ProofOfPlayEntity extends BaseEntity {
-  @Column({ type: 'uuid', nullable: false, name: 'deviceId' })
+  @ApiProperty({ description: 'ID thiết bị đã phát nội dung' })
+  @Column({ type: 'uuid', nullable: false })
   deviceId: string;
 
-  @Column({ type: 'uuid', nullable: false, name: 'mediaId' })
+  @ApiProperty({ description: 'ID media (nội dung) đã được phát' })
+  @Column({ type: 'uuid', nullable: false })
   mediaId: string;
 
-  @Column({ type: 'uuid', nullable: true, name: 'playlistId' })
+  @ApiProperty({
+    description: 'ID danh sách phát chứa media này (nếu có)',
+    required: false,
+  })
+  @Column({ type: 'uuid', nullable: true })
   playlistId?: string;
 
   @ApiProperty({
     description: 'Thời khắc kết thúc phát trọn vẹn tệp quảng cáo',
   })
-  @Column({ type: 'timestamptz', nullable: false, name: 'playedAt' })
+  @Column({ type: 'timestamptz', nullable: false })
   playedAt: Date;
 
   @ApiProperty({
     description: 'Tổng thời gian chạy thực tế đong đếm bằng giây',
   })
-  @Column({ type: 'int', nullable: false, name: 'durationServed' })
+  @Column({ type: 'int', nullable: false })
   durationServed: number;
 
   @ApiProperty({
     description: 'Trạng thái tổng kết chu kỳ phát hình',
     enum: EPopStatusEnum,
   })
-  @Column({
-    type: 'varchar',
-    length: 50,
-    default: EPopStatusEnum.SUCCESS.code,
-    name: 'status',
-  })
+  @Column({ type: 'varchar', length: 50, default: EPopStatusEnum.SUCCESS.code })
   status: string;
 
   @ManyToOne(() => DeviceEntity, (device) => device.proofOfPlays, {

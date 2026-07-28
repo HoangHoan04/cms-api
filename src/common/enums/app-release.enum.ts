@@ -39,7 +39,6 @@ export const EAppArchEnum = {
   },
 };
 
-/** Tên thư mục trên URL cập nhật, tương ứng từng nền tảng. */
 export const APP_PLATFORM_SLUG: Record<string, string> = {
   windows: EAppPlatformEnum.WINDOWS.code,
   win: EAppPlatformEnum.WINDOWS.code,

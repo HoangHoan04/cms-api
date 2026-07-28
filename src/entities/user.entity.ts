@@ -23,45 +23,46 @@ import { BaseEntity } from './base.entity';
 
 @Entity('users')
 export class UserEntity extends BaseEntity {
-  @Column({ type: 'uuid', nullable: false, name: 'companyId' })
+  @ApiProperty({ description: 'ID công ty sở hữu tài khoản' })
+  @Column({ type: 'uuid', nullable: false })
   companyId: string;
 
-  @Column({ type: 'uuid', nullable: true, name: 'branchId' })
+  @ApiProperty({
+    description: 'ID chi nhánh người dùng thuộc về',
+    required: false,
+  })
+  @Column({ type: 'uuid', nullable: true })
   branchId?: string;
 
   @ApiProperty({ description: 'Tên đăng nhập duy nhất' })
-  @Column({ type: 'varchar', unique: true, nullable: false, name: 'username' })
+  @Column({ type: 'varchar', unique: true, nullable: false })
   username: string;
 
-  @Column({ type: 'varchar', nullable: false, name: 'password' })
+  @Column({ type: 'varchar', nullable: false })
   password: string;
 
   @ApiProperty({ description: 'Họ tên đầy đủ' })
-  @Column({ type: 'varchar', length: 100, nullable: true, name: 'full_name' })
+  @Column({ type: 'varchar', length: 100, nullable: true })
   fullName?: string;
 
   @ApiProperty({ description: 'Email liên hệ' })
-  @Column({ type: 'varchar', length: 100, nullable: true, name: 'email' })
+  @Column({ type: 'varchar', length: 100, nullable: true })
   email?: string;
 
   @ApiProperty({ description: 'Số điện thoại liên hệ' })
-  @Column({ type: 'varchar', length: 20, nullable: true, name: 'phone' })
+  @Column({ type: 'varchar', length: 20, nullable: true })
   phone?: string;
 
   @ApiProperty({ description: 'Trạng thái tài khoản', enum: EUserStatusEnum })
-  @Column({
-    type: 'varchar',
-    length: 50,
-    default: EUserStatusEnum.ACTIVE.code,
-    name: 'status',
-  })
+  @Column({ type: 'varchar', length: 50, default: EUserStatusEnum.ACTIVE.code })
   status: string;
 
   @ApiProperty({ description: 'Quyền quản trị tối cao' })
-  @Column({ type: 'boolean', default: false, name: 'isAdmin' })
+  @Column({ type: 'boolean', default: false })
   isAdmin: boolean;
 
-  @Column({ type: 'timestamptz', nullable: true, name: 'lastLoginAt' })
+  @ApiProperty({ description: 'Thời điểm đăng nhập lần cuối', required: false })
+  @Column({ type: 'timestamptz', nullable: true })
   lastLoginAt?: Date;
 
   @ManyToOne(() => CompanyEntity, (company) => company.users, {

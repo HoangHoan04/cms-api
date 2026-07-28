@@ -82,9 +82,10 @@ export class PlayerContentService {
       const startDateStr = this.formatDate(t.startDate);
       const endDateStr = this.formatDate(t.endDate);
       if (todayStr < startDateStr || todayStr > endDateStr) return false;
-      if (timeStr < t.startTime || timeStr > t.endTime) return false;
+      if (timeStr < t.timeSlot.startTime || timeStr > t.timeSlot.endTime)
+        return false;
 
-      const days = t.repeatDays.split(',').map((d) => d.trim());
+      const days = t.recurrenceDaysOfWeek?.split(',') || [];
       if (!days.includes(dayOfWeek)) return false;
 
       return true;

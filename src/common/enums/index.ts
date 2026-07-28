@@ -11,4 +11,5 @@ export * from './permission-action.enum';
 export * from './playlist-target.enum';
 export * from './playlist.enum';
 export * from './proof-of-play.enum';
+export * from './recurrence-type.enum';
 export * from './user.enum';

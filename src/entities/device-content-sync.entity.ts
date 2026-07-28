@@ -9,21 +9,18 @@ import { BaseEntity } from './base.entity';
   unique: true,
 })
 export class DeviceContentSyncEntity extends BaseEntity {
-  @Column({ type: 'uuid', nullable: false, name: 'deviceId' })
+  @ApiProperty({ description: 'ID thiết bị nhận nội dung' })
+  @Column({ type: 'uuid', nullable: false })
   deviceId: string;
 
-  @Column({ type: 'uuid', nullable: false, name: 'mediaId' })
+  @ApiProperty({ description: 'ID nội dung media' })
+  @Column({ type: 'uuid', nullable: false })
   mediaId: string;
 
   @ApiProperty({
     description: 'Mã băm kiểm tra file hiện đang được cache local tại Player',
   })
-  @Column({
-    type: 'varchar',
-    length: 64,
-    nullable: true,
-    name: 'localChecksum',
-  })
+  @Column({ type: 'varchar', length: 64, nullable: true })
   localChecksum?: string;
 
   @ApiProperty({
@@ -34,13 +31,14 @@ export class DeviceContentSyncEntity extends BaseEntity {
     type: 'varchar',
     length: 50,
     default: ESyncStatusEnum.PENDING.code,
-    name: 'syncStatus',
   })
   syncStatus: string;
 
+  @ApiProperty({ description: 'Thời điểm đồng bộ thành công' })
   @Column({ type: 'timestamptz', nullable: true, name: 'syncedAt' })
   syncedAt?: Date;
 
+  @ApiProperty({ description: 'Lý do thất bại' })
   @Column({ type: 'text', nullable: true, name: 'failedReason' })
   failedReason?: string;
 

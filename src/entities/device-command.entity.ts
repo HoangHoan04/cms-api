@@ -6,22 +6,19 @@ import { DeviceEntity } from './device.entity';
 
 @Entity('device_commands')
 export class DeviceCommandEntity extends BaseEntity {
-  @Column({ type: 'uuid', nullable: false, name: 'deviceId' })
+  @ApiProperty({ description: 'ID thiết bị nhận lệnh' })
+  @Column({ type: 'uuid', nullable: false })
   deviceId: string;
 
   @ApiProperty({
     description: 'Loại lệnh hệ thống điều khiển từ xa',
     enum: ECommandTypeEnum,
   })
-  @Column({
-    type: 'varchar',
-    length: 50,
-    nullable: false,
-  })
+  @Column({ type: 'varchar', length: 50, nullable: false })
   commandType: string;
 
   @ApiProperty({ description: 'Tham số kèm theo lệnh dạng cấu trúc JSON' })
-  @Column({ type: 'jsonb', nullable: true, name: 'payloadJson' })
+  @Column({ type: 'jsonb', nullable: true })
   payloadJson?: any;
 
   @ApiProperty({
@@ -32,17 +29,19 @@ export class DeviceCommandEntity extends BaseEntity {
     type: 'varchar',
     length: 50,
     default: ECommandStatusEnum.PENDING.code,
-    name: 'status',
   })
   status: string;
 
-  @Column({ type: 'timestamptz', nullable: true, name: 'sentAt' })
+  @ApiProperty({ description: 'Thời điểm gửi lệnh đến thiết bị' })
+  @Column({ type: 'timestamptz', nullable: true })
   sentAt?: Date;
 
-  @Column({ type: 'timestamptz', nullable: true, name: 'ackedAt' })
+  @ApiProperty({ description: 'Thời điểm thiết bị xác nhận đã nhận lệnh' })
+  @Column({ type: 'timestamptz', nullable: true })
   ackedAt?: Date;
 
-  @Column({ type: 'text', nullable: true, name: 'failedReason' })
+  @ApiProperty({ description: 'Lý do thất bại' })
+  @Column({ type: 'text', nullable: true })
   failedReason?: string;
 
   @ManyToOne(() => DeviceEntity, (device) => device.commands, {
