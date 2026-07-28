@@ -23,6 +23,7 @@ import {
   PlaylistTargetEntity,
   ProofOfPlayEntity,
   RemoteScreenshotEntity,
+  ScreenResolutionEntity,
 } from '.';
 import { BaseEntity } from './base.entity';
 
@@ -62,6 +63,9 @@ export class DeviceEntity extends BaseEntity {
   @Column({ type: 'varchar', length: 45, nullable: true, name: 'ipAddress' })
   ipAddress?: string;
 
+  @Column({ type: 'uuid', nullable: true, name: 'screenResolutionId' })
+  screenResolutionId?: string;
+
   @ApiProperty({ description: 'Độ phân giải màn hình, VD 1920x1080' })
   @Column({
     type: 'varchar',
@@ -94,6 +98,134 @@ export class DeviceEntity extends BaseEntity {
 
   @Column({ type: 'timestamptz', nullable: true, name: 'activatedAt' })
   activatedAt?: Date;
+
+  @ApiProperty({ description: 'Tên màn hình thực tế từ Player' })
+  @Column({ type: 'varchar', length: 100, nullable: true, name: 'screenName' })
+  screenName?: string;
+
+  @ApiProperty({ description: 'Loại màn hình' })
+  @Column({ type: 'varchar', length: 50, nullable: true, name: 'screenType' })
+  screenType?: string;
+
+  @ApiProperty({ description: 'Mô tả thiết bị' })
+  @Column({ type: 'text', nullable: true, name: 'description' })
+  description?: string;
+
+  @ApiProperty({ description: 'Địa chỉ MAC phần cứng' })
+  @Column({ type: 'varchar', length: 50, nullable: true, name: 'macAddress' })
+  macAddress?: string;
+
+  @ApiProperty({ description: 'Ngôn ngữ hiển thị' })
+  @Column({ type: 'varchar', length: 20, nullable: true, name: 'language' })
+  language?: string;
+
+  @Column({ type: 'decimal', precision: 10, scale: 7, nullable: true, name: 'latitude' })
+  latitude?: number;
+
+  @Column({ type: 'decimal', precision: 10, scale: 7, nullable: true, name: 'longitude' })
+  longitude?: number;
+
+  @Column({ type: 'int', nullable: true, name: 'storageTotalMb' })
+  storageTotalMb?: number;
+
+  @Column({ type: 'int', nullable: true, name: 'storageFreeMb' })
+  storageFreeMb?: number;
+
+  @Column({ type: 'decimal', precision: 5, scale: 2, nullable: true, name: 'ramUsagePercent' })
+  ramUsagePercent?: number;
+
+  @Column({ type: 'varchar', length: 100, nullable: true, name: 'screenLabel' })
+  screenLabel?: string;
+
+  @Column({ type: 'boolean', default: false, name: 'defaultInterleave' })
+  defaultInterleave: boolean;
+
+  @Column({ type: 'boolean', default: false, name: 'emailAlertsEnabled' })
+  emailAlertsEnabled: boolean;
+
+  @Column({ type: 'jsonb', nullable: true, name: 'alertEmails' })
+  alertEmails?: string[];
+
+  @Column({ type: 'jsonb', nullable: true, name: 'screenConfig' })
+  screenConfig?: Record<string, unknown>;
+
+  @Column({ type: 'boolean', default: true, name: 'isSupported' })
+  isSupported: boolean;
+
+  @Column({ type: 'varchar', length: 50, nullable: true, name: 'timezone' })
+  timezone?: string;
+
+  @Column({ type: 'varchar', length: 255, nullable: true, name: 'remoteServerUrl' })
+  remoteServerUrl?: string;
+
+  @Column({ type: 'boolean', default: false, name: 'sharingEnabled' })
+  sharingEnabled: boolean;
+
+  @Column({ type: 'int', nullable: true, name: 'bandwidthLimitMbps' })
+  bandwidthLimitMbps?: number;
+
+  @Column({ type: 'varchar', length: 255, nullable: true, name: 'commercialLicenseKey' })
+  commercialLicenseKey?: string;
+
+  @Column({ type: 'boolean', default: false, name: 'cmsTransferEnabled' })
+  cmsTransferEnabled: boolean;
+
+  @Column({ type: 'boolean', default: false, name: 'isMobile' })
+  isMobile: boolean;
+
+  @Column({ type: 'boolean', default: false, name: 'isOutdoor' })
+  isOutdoor: boolean;
+
+  @Column({ type: 'varchar', length: 100, nullable: true, name: 'customId' })
+  customId?: string;
+
+  @Column({ type: 'decimal', precision: 12, scale: 4, nullable: true, name: 'costPerPlay' })
+  costPerPlay?: number;
+
+  @Column({ type: 'int', nullable: true, name: 'displaysPerPlay' })
+  displaysPerPlay?: number;
+
+  @Column({ type: 'varchar', length: 50, nullable: true, name: 'osVersion' })
+  osVersion?: string;
+
+  @Column({ type: 'varchar', length: 50, nullable: true, name: 'osSdk' })
+  osSdk?: string;
+
+  @Column({ type: 'varchar', length: 100, nullable: true, name: 'manufacturer' })
+  manufacturer?: string;
+
+  @Column({ type: 'varchar', length: 100, nullable: true, name: 'brand' })
+  brand?: string;
+
+  @Column({ type: 'varchar', length: 100, nullable: true, name: 'model' })
+  model?: string;
+
+  @Column({ type: 'timestamptz', nullable: true, name: 'lastLoginAt' })
+  lastLoginAt?: Date;
+
+  @Column({ type: 'int', nullable: true, name: 'screenWidth' })
+  screenWidth?: number;
+
+  @Column({ type: 'int', nullable: true, name: 'screenHeight' })
+  screenHeight?: number;
+
+  @Column({ type: 'uuid', nullable: true, name: 'currentLayoutId' })
+  currentLayoutId?: string;
+
+  @Column({ type: 'varchar', length: 100, nullable: true, name: 'currentLayoutName' })
+  currentLayoutName?: string;
+
+  @Column({ type: 'varchar', length: 50, nullable: true, name: 'lastCommandType' })
+  lastCommandType?: string;
+
+  @Column({ type: 'timestamptz', nullable: true, name: 'lastCommandAt' })
+  lastCommandAt?: Date;
+
+  @ManyToOne(() => ScreenResolutionEntity, {
+    onDelete: 'SET NULL',
+  })
+  @JoinColumn({ name: 'screenResolutionId' })
+  screenResolutionEntity?: ScreenResolutionEntity;
 
   @ManyToOne(() => BranchEntity, (branch) => branch.devices, {
     onDelete: 'CASCADE',
