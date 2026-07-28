@@ -4,19 +4,12 @@ import { JwtAuthGuard } from '~/common/guards';
 import { CurrentUser, DefController, DefPost } from '~/core/decorator';
 import { IdDto, PaginationDto, UserDto } from '~/dto';
 import {
-  AddPlaylistItemDto,
   CreatePlaylistDto,
-  CreatePlaylistTargetDto,
   FilterPlaylistDto,
-  ListPlaylistTargetDto,
   RejectPlaylistDto,
-  ReorderPlaylistItemsDto,
   UpdatePlaylistDto,
-  UpdatePlaylistItemDto,
-  UpdatePlaylistTargetDto,
+  UpdatePlaylistStatusDto,
 } from '../dto';
-import { PlaylistItemService } from '../playlist-item.service';
-import { PlaylistTargetService } from '../playlist-target.service';
 import { PlaylistService } from '../playlist.service';
 
 @ApiTags('Admin - Playlist')
@@ -24,11 +17,7 @@ import { PlaylistService } from '../playlist.service';
 @ApiBearerAuth()
 @UseGuards(JwtAuthGuard)
 export class PlaylistAdminController {
-  constructor(
-    private readonly service: PlaylistService,
-    private readonly itemService: PlaylistItemService,
-    private readonly targetService: PlaylistTargetService,
-  ) {}
+  constructor(private readonly service: PlaylistService) {}
 
   @ApiOperation({ summary: 'Danh sách playlist phân trang' })
   @DefPost('pagination')
@@ -39,10 +28,10 @@ export class PlaylistAdminController {
     return await this.service.pagination(user, body);
   }
 
-  @ApiOperation({ summary: 'Chi tiết playlist (kèm items + layout)' })
+  @ApiOperation({ summary: 'Chi tiết playlist (kèm items, targets, layout)' })
   @DefPost('find-by-id')
-  async findById(@Body() body: IdDto) {
-    return await this.service.findById(body);
+  async findById(@Body() body: IdDto, @CurrentUser() user: UserDto) {
+    return await this.service.findById(user, body);
   }
 
   @ApiOperation({ summary: 'Tạo mới playlist (status=DRAFT)' })
@@ -51,7 +40,7 @@ export class PlaylistAdminController {
     return await this.service.create(user, data);
   }
 
-  @ApiOperation({ summary: 'Cập nhật playlist (chỉ khi DRAFT/REJECTED)' })
+  @ApiOperation({ summary: 'Cập nhật playlist (chỉ khi chưa APPROVED)' })
   @DefPost('update')
   async update(@Body() data: UpdatePlaylistDto, @CurrentUser() user: UserDto) {
     return await this.service.update(user, data);
@@ -60,90 +49,33 @@ export class PlaylistAdminController {
   @ApiOperation({ summary: 'Đổi trạng thái hoạt động' })
   @DefPost('toggle-status')
   async toggleStatus(
-    @Body() data: IdDto & { isDeleted: boolean },
+    @Body() data: UpdatePlaylistStatusDto,
     @CurrentUser() user: UserDto,
   ) {
     return await this.service.toggleStatus(user, data);
   }
 
-  @ApiOperation({ summary: 'Gửi yêu cầu duyệt: DRAFT/REJECTED → PENDING' })
+  @ApiOperation({ summary: 'Gửi yêu cầu duyệt: DRAFT → PENDING_APPROVAL' })
   @DefPost('submit-approval')
   async submitApproval(@Body() data: IdDto, @CurrentUser() user: UserDto) {
     return await this.service.submitApproval(user, data);
   }
 
-  @ApiOperation({ summary: 'Phê duyệt playlist: PENDING → APPROVED' })
+  @ApiOperation({ summary: 'Phê duyệt playlist: PENDING_APPROVAL → APPROVED' })
   @DefPost('approve')
   async approve(@Body() data: IdDto, @CurrentUser() user: UserDto) {
     return await this.service.approve(user, data);
   }
 
-  @ApiOperation({ summary: 'Từ chối playlist: PENDING → REJECTED' })
+  @ApiOperation({ summary: 'Từ chối playlist: PENDING_APPROVAL → REJECTED' })
   @DefPost('reject')
   async reject(@Body() data: RejectPlaylistDto, @CurrentUser() user: UserDto) {
     return await this.service.reject(user, data);
   }
 
-  @ApiOperation({ summary: 'Thêm media vào zone trong playlist' })
-  @DefPost('items/add')
-  async addItem(
-    @Body() data: AddPlaylistItemDto,
-    @CurrentUser() user: UserDto,
-  ) {
-    return await this.itemService.addItem(user, data);
-  }
-
-  @ApiOperation({ summary: 'Cập nhật playlist item' })
-  @DefPost('items/update')
-  async updateItem(
-    @Body() data: UpdatePlaylistItemDto,
-    @CurrentUser() user: UserDto,
-  ) {
-    return await this.itemService.updateItem(user, data);
-  }
-
-  @ApiOperation({ summary: 'Xóa media khỏi playlist' })
-  @DefPost('items/remove')
-  async removeItem(@Body() data: IdDto, @CurrentUser() user: UserDto) {
-    return await this.itemService.removeItem(user, data.id);
-  }
-
-  @ApiOperation({ summary: 'Sắp xếp lại thứ tự items trong zone' })
-  @DefPost('items/reorder')
-  async reorderItems(
-    @Body() data: ReorderPlaylistItemsDto,
-    @CurrentUser() user: UserDto,
-  ) {
-    return await this.itemService.reorderItems(user, data);
-  }
-
-  @ApiOperation({ summary: 'Tạo lịch phát (chỉ khi playlist APPROVED)' })
-  @DefPost('targets/create')
-  async createTarget(
-    @Body() data: CreatePlaylistTargetDto,
-    @CurrentUser() user: UserDto,
-  ) {
-    return await this.targetService.create(user, data);
-  }
-
-  @ApiOperation({ summary: 'Cập nhật lịch phát' })
-  @DefPost('targets/update')
-  async updateTarget(
-    @Body() data: UpdatePlaylistTargetDto,
-    @CurrentUser() user: UserDto,
-  ) {
-    return await this.targetService.update(user, data);
-  }
-
-  @ApiOperation({ summary: 'Xóa lịch phát' })
-  @DefPost('targets/delete')
-  async deleteTarget(@Body() data: IdDto, @CurrentUser() user: UserDto) {
-    return await this.targetService.delete(user, data.id);
-  }
-
-  @ApiOperation({ summary: 'Danh sách lịch phát theo playlist' })
-  @DefPost('targets/list')
-  async listTargets(@Body() data: ListPlaylistTargetDto) {
-    return await this.targetService.listByPlaylist(data);
+  @ApiOperation({ summary: 'Danh sách playlist đã duyệt để chọn' })
+  @DefPost('select-box')
+  async selectBox(@CurrentUser() user: UserDto) {
+    return await this.service.selectBox(user);
   }
 }

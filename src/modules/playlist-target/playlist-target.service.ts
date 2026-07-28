@@ -1,0 +1,353 @@
+import {
+  BadRequestException,
+  Injectable,
+  NotFoundException,
+} from '@nestjs/common';
+import { instanceToPlain } from 'class-transformer';
+import { v4 as uuidv4 } from 'uuid';
+import {
+  EActionLogEnum,
+  EApprovalStatusEnum,
+  ERecurrenceTypeEnum,
+  ETargetTypeEnum,
+} from '~/common/enums';
+import { IdDto, UserDto } from '~/dto';
+import { PlaylistTargetEntity } from '~/entities';
+import {
+  BranchRepository,
+  DeviceGroupRepository,
+  DeviceRepository,
+  PlaylistRepository,
+  PlaylistTargetRepository,
+  TimeSlotRepository,
+} from '~/repositories';
+import { ActionLogService } from '../action-log/action-log.service';
+import {
+  CreatePlaylistTargetDto,
+  ListPlaylistTargetDto,
+  TogglePlaylistTargetStatusDto,
+  UpdatePlaylistTargetDto,
+} from './dto';
+
+@Injectable()
+export class PlaylistTargetService {
+  constructor(
+    private readonly targetRepo: PlaylistTargetRepository,
+    private readonly playlistRepo: PlaylistRepository,
+    private readonly timeSlotRepo: TimeSlotRepository,
+    private readonly deviceRepo: DeviceRepository,
+    private readonly branchRepo: BranchRepository,
+    private readonly deviceGroupRepo: DeviceGroupRepository,
+    private readonly actionLogService: ActionLogService,
+  ) {}
+
+  private validateDateRange(startDate: string, endDate: string): void {
+    const start = new Date(startDate);
+    const end = new Date(endDate);
+    if (Number.isNaN(start.getTime()) || Number.isNaN(end.getTime())) {
+      throw new BadRequestException('startDate hoặc endDate không hợp lệ');
+    }
+    if (start > end) {
+      throw new BadRequestException('startDate phải trước hoặc bằng endDate');
+    }
+  }
+
+  private async validateApprovedPlaylist(
+    playlistId: string,
+    companyId: string,
+  ) {
+    const playlist = await this.playlistRepo.findOne({
+      where: { id: playlistId, companyId, isDeleted: false },
+    });
+    if (!playlist) throw new NotFoundException('Không tìm thấy playlist');
+
+    if (playlist.approvalStatus !== EApprovalStatusEnum.APPROVED.code) {
+      throw new BadRequestException(
+        'Chỉ có thể gán lịch phát khi playlist đã được phê duyệt',
+      );
+    }
+
+    return playlist;
+  }
+
+  private async validateTargetRef(dto: {
+    targetType: string;
+    deviceId?: string;
+    branchId?: string;
+    deviceGroupId?: string;
+  }): Promise<void> {
+    switch (dto.targetType) {
+      case ETargetTypeEnum.DEVICE.code:
+        if (!dto.deviceId) {
+          throw new BadRequestException(
+            'deviceId là bắt buộc khi targetType=DEVICE',
+          );
+        }
+        const device = await this.deviceRepo.findOne({
+          where: { id: dto.deviceId, isDeleted: false },
+        });
+        if (!device) throw new NotFoundException('Không tìm thấy thiết bị');
+        break;
+
+      case ETargetTypeEnum.BRANCH.code:
+        if (!dto.branchId) {
+          throw new BadRequestException(
+            'branchId là bắt buộc khi targetType=BRANCH',
+          );
+        }
+        const branch = await this.branchRepo.findOne({
+          where: { id: dto.branchId, isDeleted: false },
+        });
+        if (!branch) throw new NotFoundException('Không tìm thấy chi nhánh');
+        break;
+
+      case ETargetTypeEnum.DEVICE_GROUP.code:
+        if (!dto.deviceGroupId) {
+          throw new BadRequestException(
+            'deviceGroupId là bắt buộc khi targetType=DEVICE_GROUP',
+          );
+        }
+        const group = await this.deviceGroupRepo.findOne({
+          where: { id: dto.deviceGroupId, isDeleted: false },
+        });
+        if (!group) throw new NotFoundException('Không tìm thấy nhóm thiết bị');
+        break;
+
+      default:
+        throw new BadRequestException('targetType không hợp lệ');
+    }
+  }
+
+  private validateRecurrence(dto: {
+    recurrenceType?: string;
+    recurrenceDaysOfWeek?: string;
+    recurrenceInterval?: number;
+  }): void {
+    const recurrenceType = dto.recurrenceType ?? ERecurrenceTypeEnum.NONE.code;
+
+    if (
+      recurrenceType === ERecurrenceTypeEnum.WEEKLY.code &&
+      !dto.recurrenceDaysOfWeek
+    ) {
+      throw new BadRequestException(
+        'recurrenceDaysOfWeek là bắt buộc khi recurrenceType=WEEKLY',
+      );
+    }
+
+    if (
+      [
+        ERecurrenceTypeEnum.DAILY.code,
+        ERecurrenceTypeEnum.WEEKLY.code,
+        ERecurrenceTypeEnum.MONTHLY.code,
+      ].includes(recurrenceType) &&
+      dto.recurrenceInterval !== undefined &&
+      dto.recurrenceInterval < 1
+    ) {
+      throw new BadRequestException('recurrenceInterval phải >= 1');
+    }
+  }
+
+  private assignTargetFields(
+    target: PlaylistTargetEntity,
+    dto: CreatePlaylistTargetDto | UpdatePlaylistTargetDto,
+  ): void {
+    if (dto.playlistId !== undefined) target.playlistId = dto.playlistId;
+    if (dto.timeSlotId !== undefined) target.timeSlotId = dto.timeSlotId;
+    if (dto.targetType !== undefined) target.targetType = dto.targetType;
+    if (dto.deviceId !== undefined) target.deviceId = dto.deviceId;
+    if (dto.branchId !== undefined) target.branchId = dto.branchId;
+    if (dto.deviceGroupId !== undefined)
+      target.deviceGroupId = dto.deviceGroupId;
+    if (dto.startDate !== undefined) target.startDate = new Date(dto.startDate);
+    if (dto.endDate !== undefined) target.endDate = new Date(dto.endDate);
+    if (dto.recurrenceType !== undefined)
+      target.recurrenceType = dto.recurrenceType;
+    if (dto.recurrenceInterval !== undefined)
+      target.recurrenceInterval = dto.recurrenceInterval;
+    if (dto.recurrenceDaysOfWeek !== undefined)
+      target.recurrenceDaysOfWeek = dto.recurrenceDaysOfWeek;
+    if (dto.recurrenceEndDate !== undefined)
+      target.recurrenceEndDate = new Date(dto.recurrenceEndDate);
+    if (dto.priority !== undefined) target.priority = dto.priority;
+    if (dto.eventType !== undefined) target.eventType = dto.eventType;
+    if (dto.eventName !== undefined) target.eventName = dto.eventName;
+    if (dto.airRatio !== undefined) target.airRatio = dto.airRatio;
+    if (dto.maxPlaysPerHour !== undefined)
+      target.maxPlaysPerHour = dto.maxPlaysPerHour;
+    if (dto.geoLocation !== undefined) target.geoLocation = dto.geoLocation;
+    if (dto.criteria !== undefined) target.criteria = dto.criteria;
+  }
+
+  private async validateTimeSlot(timeSlotId?: string): Promise<void> {
+    if (!timeSlotId) return;
+
+    const timeSlot = await this.timeSlotRepo.findOne({
+      where: { id: timeSlotId, isDeleted: false },
+    });
+    if (!timeSlot) throw new NotFoundException('Không tìm thấy khung giờ phát');
+  }
+
+  async create(user: UserDto, dto: CreatePlaylistTargetDto) {
+    await this.validateApprovedPlaylist(dto.playlistId, user.companyId);
+    await this.validateTargetRef(dto);
+    await this.validateTimeSlot(dto.timeSlotId);
+    this.validateDateRange(dto.startDate, dto.endDate);
+    this.validateRecurrence(dto);
+
+    const target = new PlaylistTargetEntity();
+    target.id = uuidv4();
+    target.recurrenceType = ERecurrenceTypeEnum.NONE.code;
+    target.priority = 1;
+    target.isActive = true;
+    this.assignTargetFields(target, dto);
+    target.createdBy = user.id;
+    target.createdAt = new Date();
+
+    const saved = await this.targetRepo.save(target);
+
+    await this.actionLogService.create({
+      functionId: dto.playlistId,
+      functionType: 'PlaylistEntity',
+      actionType: EActionLogEnum.CREATE.code,
+      createdByCode: user.id,
+      createdByName: user.fullName || user.email,
+      createdNote: `Tạo lịch phát cho playlist target ${saved.id}`,
+      oldValue: null,
+      newValue: instanceToPlain(saved),
+    });
+
+    return { message: 'Tạo lịch phát thành công', data: saved };
+  }
+
+  async update(user: UserDto, dto: UpdatePlaylistTargetDto) {
+    const target = await this.targetRepo.findOne({ where: { id: dto.id } });
+    if (!target) throw new NotFoundException('Không tìm thấy lịch phát');
+
+    const playlistId = dto.playlistId ?? target.playlistId;
+    await this.validateApprovedPlaylist(playlistId, user.companyId);
+
+    const merged = {
+      targetType: dto.targetType ?? target.targetType,
+      deviceId: dto.deviceId ?? target.deviceId,
+      branchId: dto.branchId ?? target.branchId,
+      deviceGroupId: dto.deviceGroupId ?? target.deviceGroupId,
+      startDate: dto.startDate ?? target.startDate.toISOString(),
+      endDate: dto.endDate ?? target.endDate.toISOString(),
+      recurrenceType: dto.recurrenceType ?? target.recurrenceType,
+      recurrenceDaysOfWeek:
+        dto.recurrenceDaysOfWeek ?? target.recurrenceDaysOfWeek,
+      recurrenceInterval: dto.recurrenceInterval ?? target.recurrenceInterval,
+      timeSlotId: dto.timeSlotId ?? target.timeSlotId,
+    };
+
+    await this.validateTargetRef(merged);
+    await this.validateTimeSlot(merged.timeSlotId);
+    this.validateDateRange(merged.startDate, merged.endDate);
+    this.validateRecurrence(merged);
+
+    const oldValue = instanceToPlain(target);
+    this.assignTargetFields(target, dto);
+    target.updatedBy = user.id;
+    target.updatedAt = new Date();
+
+    const saved = await this.targetRepo.save(target);
+
+    await this.actionLogService.create({
+      functionId: target.playlistId,
+      functionType: 'PlaylistEntity',
+      actionType: EActionLogEnum.UPDATE.code,
+      createdByCode: user.id,
+      createdByName: user.fullName || user.email,
+      createdNote: `Cập nhật lịch phát ${saved.id}`,
+      oldValue,
+      newValue: instanceToPlain(saved),
+    });
+
+    return { message: 'Cập nhật lịch phát thành công', data: saved };
+  }
+
+  async delete(user: UserDto, data: IdDto) {
+    const target = await this.targetRepo.findOne({ where: { id: data.id } });
+    if (!target) throw new NotFoundException('Không tìm thấy lịch phát');
+
+    await this.validateApprovedPlaylist(target.playlistId, user.companyId);
+    await this.targetRepo.remove(target);
+
+    await this.actionLogService.create({
+      functionId: target.playlistId,
+      functionType: 'PlaylistEntity',
+      actionType: EActionLogEnum.DELETE.code,
+      createdByCode: user.id,
+      createdByName: user.fullName || user.email,
+      createdNote: 'Xóa lịch phát',
+      oldValue: instanceToPlain(target),
+      newValue: null,
+    });
+
+    return { message: 'Xóa lịch phát thành công' };
+  }
+
+  async findById(user: UserDto, data: IdDto) {
+    const target = await this.targetRepo.findOne({
+      where: { id: data.id },
+      relations: {
+        playlist: true,
+        timeSlot: true,
+        device: true,
+        branch: true,
+        deviceGroup: true,
+      },
+    });
+    if (!target) throw new NotFoundException('Không tìm thấy lịch phát');
+
+    if (target.playlist.companyId !== user.companyId) {
+      throw new NotFoundException('Không tìm thấy lịch phát');
+    }
+
+    return { message: 'Thành công', data: target };
+  }
+
+  async listByPlaylist(user: UserDto, dto: ListPlaylistTargetDto) {
+    await this.validateApprovedPlaylist(dto.playlistId, user.companyId);
+
+    const list = await this.targetRepo.find({
+      where: { playlistId: dto.playlistId },
+      relations: {
+        timeSlot: true,
+        device: true,
+        branch: true,
+        deviceGroup: true,
+      },
+      order: { priority: 'DESC', createdAt: 'ASC' },
+    });
+
+    return { message: 'Thành công', data: list };
+  }
+
+  async toggleStatus(user: UserDto, dto: TogglePlaylistTargetStatusDto) {
+    const target = await this.targetRepo.findOne({ where: { id: dto.id } });
+    if (!target) throw new NotFoundException('Không tìm thấy lịch phát');
+
+    await this.validateApprovedPlaylist(target.playlistId, user.companyId);
+
+    const oldValue = instanceToPlain(target);
+    target.isActive = dto.isActive;
+    target.updatedBy = user.id;
+    target.updatedAt = new Date();
+
+    const saved = await this.targetRepo.save(target);
+
+    await this.actionLogService.create({
+      functionId: target.playlistId,
+      functionType: 'PlaylistEntity',
+      actionType: EActionLogEnum.UPDATE.code,
+      createdByCode: user.id,
+      createdByName: user.fullName || user.email,
+      createdNote: `${dto.isActive ? 'Kích hoạt' : 'Tắt'} lịch phát ${saved.id}`,
+      oldValue,
+      newValue: instanceToPlain(saved),
+    });
+
+    return { message: 'Cập nhật trạng thái thành công', data: saved };
+  }
+}

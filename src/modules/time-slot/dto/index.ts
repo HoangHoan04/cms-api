@@ -1,5 +1,7 @@
 import { ApiProperty, PartialType } from '@nestjs/swagger';
 import {
+  IsBoolean,
+  IsDateString,
   IsNotEmpty,
   IsOptional,
   IsString,
@@ -13,14 +15,14 @@ export class CreateTimeSlotDto {
   @MaxLength(200)
   name: string;
 
-  @ApiProperty({ description: 'Thời gian bắt đầu (HH:mm:ss)' })
+  @ApiProperty({ description: 'Thời gian bắt đầu (ISO 8601)' })
   @IsNotEmpty()
-  @IsString()
+  @IsDateString()
   startTime: string;
 
-  @ApiProperty({ description: 'Thời gian kết thúc (HH:mm:ss)' })
+  @ApiProperty({ description: 'Thời gian kết thúc (ISO 8601)' })
   @IsNotEmpty()
-  @IsString()
+  @IsDateString()
   endTime: string;
 
   @ApiProperty({ description: 'Mô tả', required: false })
@@ -48,5 +50,6 @@ export class FilterTimeSlotDto {
 
   @ApiProperty({ description: 'Trạng thái xóa mềm', required: false })
   @IsOptional()
+  @IsBoolean()
   isDeleted?: boolean;
 }

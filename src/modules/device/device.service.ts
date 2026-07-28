@@ -16,6 +16,11 @@ import {
   EPopStatusEnum,
   ESyncStatusEnum,
 } from '~/common/enums';
+import {
+  getDeviceTimezone,
+  isPlaylistTargetActive,
+  targetMatchesDevice,
+} from '~/common/helpers/playlist-target.helper';
 import { configEnv } from '~/config/env';
 import SecurityHelper from '~/core/helpers/security.helper';
 import { IdDto, PaginationDto, UserDto } from '~/dto';
@@ -26,6 +31,8 @@ import {
   DeviceEntity,
   DeviceHeartbeatEntity,
   DevicePairingCodeEntity,
+  EmergencyBroadcastEntity,
+  PlaylistTargetEntity,
   ProofOfPlayEntity,
   RemoteScreenshotEntity,
 } from '~/entities';
@@ -687,106 +694,129 @@ export class DeviceService {
   }
 
   async resolveContent(device: DeviceEntity) {
-    // const branch = await this.branchRepo.findOne({
-    //   where: { id: device.branchId },
-    // });
-    // const timezone = branch?.timezone || 'Asia/Ho_Chi_Minh';
-    // const now = moment().tz(timezone);
-    // const emergencyWhere: FindOptionsWhere<EmergencyBroadcastEntity>[] = [
-    //   { deviceId: device.id },
-    // ];
-    // if (device.branchId) {
-    //   emergencyWhere.push({ branchId: device.branchId });
-    // }
-    // if (device.groupId) {
-    //   emergencyWhere.push({ deviceGroupId: device.groupId });
-    // }
-    // const emergencies = await this.emergencyRepo.find({
-    //   where: emergencyWhere,
-    //   relations: { media: true },
-    // });
-    // const activeEmergency = emergencies.find(
-    //   (e) =>
-    //     e.isActive &&
-    //     moment(e.startsAt).tz(timezone).isSameOrBefore(now) &&
-    //     moment(e.expiresAt).tz(timezone).isAfter(now),
-    // );
-    // if (activeEmergency) {
-    //   return {
-    //     message: 'Thành công',
-    //     data: {
-    //       type: 'EMERGENCY',
-    //       emergency: activeEmergency,
-    //     },
-    //   };
-    // }
-    // const campaigns = await this.campaignScheduleRepo.find({
-    //   where: { isDeleted: false, isActive: true },
-    //   relations: {
-    //     timeSlot: true,
-    //     playlist: { layout: true, playlistItems: { media: true } },
-    //   },
-    // });
-    // const validCampaigns = campaigns.filter(
-    //   (c) =>
-    //     campaignMatchesDevice(c, device) &&
-    //     isCampaignScheduleActive(c, timezone),
-    // );
-    // if (validCampaigns.length > 0) {
-    //   validCampaigns.sort((a, b) => b.priority - a.priority);
-    //   const chosenCampaign = validCampaigns[0];
-    //   const playlist = chosenCampaign.playlist;
-    //   if (playlist) {
-    //     return this.buildPlaylistResponse(device, playlist);
-    //   }
-    // }
-    // const targetWhere: FindOptionsWhere<PlaylistTargetEntity>[] = [
-    //   { deviceId: device.id },
-    // ];
-    // if (device.branchId) {
-    //   targetWhere.push({ branchId: device.branchId });
-    // }
-    // if (device.groupId) {
-    //   targetWhere.push({ deviceGroupId: device.groupId });
-    // }
-    // const targets = await this.playlistTargetRepo.find({
-    //   where: targetWhere,
-    //   relations: {
-    //     timeSlot: true,
-    //     playlist: { layout: true, playlistItems: { media: true } },
-    //   },
-    // });
-    // const validTargets = targets.filter((t) =>
-    //   isPlaylistTargetActive(t, timezone),
-    // );
-    // if (validTargets.length === 0) {
-    //   return { message: 'Thành công', data: { type: 'NONE' } };
-    // }
-    // validTargets.sort((a, b) => b.priority - a.priority);
-    // const chosen = validTargets[0];
-    // const playlist = chosen.playlist;
-    // if (!playlist) {
-    //   return { message: 'Thành công', data: { type: 'NONE' } };
-    // }
-    // return this.buildPlaylistResponse(device, playlist);
+    const branch = device.branchId
+      ? await this.branchRepo.findOne({ where: { id: device.branchId } })
+      : null;
+    const timezone = getDeviceTimezone(branch?.timezone, device.timezone);
+    const now = new Date();
+
+    const emergencyWhere: FindOptionsWhere<EmergencyBroadcastEntity>[] = [
+      { deviceId: device.id, isActive: true, isDeleted: false },
+    ];
+    if (device.branchId) {
+      emergencyWhere.push({
+        branchId: device.branchId,
+        isActive: true,
+        isDeleted: false,
+      });
+    }
+    if (device.groupId) {
+      emergencyWhere.push({
+        deviceGroupId: device.groupId,
+        isActive: true,
+        isDeleted: false,
+      });
+    }
+
+    const emergencies = await this.emergencyRepo.find({
+      where: emergencyWhere,
+      relations: { media: true },
+      order: { startsAt: 'DESC' },
+    });
+
+    const activeEmergency = emergencies.find(
+      (e) =>
+        e.startsAt <= now &&
+        e.expiresAt > now &&
+        targetMatchesDevice(e, device),
+    );
+
+    if (activeEmergency) {
+      return {
+        message: 'Thành công',
+        data: {
+          type: 'EMERGENCY',
+          emergency: activeEmergency,
+        },
+      };
+    }
+
+    const targetWhere: FindOptionsWhere<PlaylistTargetEntity>[] = [
+      { deviceId: device.id, isActive: true, isDeleted: false },
+    ];
+    if (device.branchId) {
+      targetWhere.push({
+        branchId: device.branchId,
+        isActive: true,
+        isDeleted: false,
+      });
+    }
+    if (device.groupId) {
+      targetWhere.push({
+        deviceGroupId: device.groupId,
+        isActive: true,
+        isDeleted: false,
+      });
+    }
+
+    const targets = await this.playlistTargetRepo.find({
+      where: targetWhere,
+      relations: {
+        timeSlot: true,
+        playlist: {
+          layout: true,
+          playlistItems: { media: true },
+        },
+      },
+    });
+
+    const validTargets = targets.filter(
+      (t) =>
+        targetMatchesDevice(t, device) &&
+        isPlaylistTargetActive(t, now, timezone),
+    );
+
+    if (validTargets.length === 0) {
+      return { message: 'Thành công', data: { type: 'NONE' } };
+    }
+
+    validTargets.sort(
+      (a, b) =>
+        b.priority - a.priority ||
+        a.createdAt.getTime() - b.createdAt.getTime(),
+    );
+
+    const playlist = validTargets[0].playlist;
+    if (!playlist) {
+      return { message: 'Thành công', data: { type: 'NONE' } };
+    }
+
+    return this.buildPlaylistResponse(device, playlist);
   }
 
   private buildPlaylistResponse(device: DeviceEntity, playlist: any) {
-    const items = (playlist.playlistItems || []).map((item: any) => ({
-      id: item.id,
-      mediaId: item.mediaId,
-      zoneId: item.zoneId,
-      sortOrder: item.sortOrder,
-      displayDuration: item.displayDuration,
-      media: item.media
-        ? {
-            id: item.media.id,
-            fileUrl: item.media.fileUrl,
-            fileType: item.media.fileType,
-            checksum: item.media.checksum,
-          }
-        : null,
-    }));
+    const items = (playlist.playlistItems || [])
+      .filter((item: any) => !item.isDeleted && item.media && !item.media.isDeleted)
+      .sort(
+        (a: any, b: any) =>
+          a.zoneId.localeCompare(b.zoneId) || a.sortOrder - b.sortOrder,
+      )
+      .map((item: any) => ({
+        id: item.id,
+        mediaId: item.mediaId,
+        zoneId: item.zoneId,
+        sortOrder: item.sortOrder,
+        displayDuration: item.displayDuration,
+        media: {
+          id: item.media.id,
+          name: item.media.name,
+          fileUrl: item.media.fileUrl,
+          fileType: item.media.fileType,
+          fileSize: item.media.fileSize,
+          duration: item.media.duration,
+          checksum: item.media.checksum,
+        },
+      }));
 
     void this.cacheCurrentLayout(device, playlist.layout);
 

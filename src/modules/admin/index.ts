@@ -25,6 +25,10 @@ import { LayoutAdminController } from '../layout/controllers/layout-admin.contro
 import { LayoutModule } from '../layout/layout.module';
 import { MediaAdminController } from '../media/controllers/media-admin.controller';
 import { MediaModule } from '../media/media.module';
+import { PlaylistItemAdminController } from '../playlist-item/controllers/playlist-item-admin.controller';
+import { PlaylistItemModule } from '../playlist-item/playlist-item.module';
+import { PlaylistTargetAdminController } from '../playlist-target/controllers/playlist-target-admin.controller';
+import { PlaylistTargetModule } from '../playlist-target/playlist-target.module';
 import { PlaylistAdminController } from '../playlist/controllers/playlist-admin.controller';
 import { PlaylistModule } from '../playlist/playlist.module';
 import { RoleController } from '../role/role.controller';
@@ -56,6 +60,8 @@ import { UserModule } from '../user/user.module';
     MediaAdminController,
     LayoutAdminController,
     PlaylistAdminController,
+    PlaylistItemAdminController,
+    PlaylistTargetAdminController,
   ],
   imports: [
     AuthModule,
@@ -75,6 +81,8 @@ import { UserModule } from '../user/user.module';
     MediaModule,
     LayoutModule,
     PlaylistModule,
+    PlaylistItemModule,
+    PlaylistTargetModule,
   ],
   exports: [],
 })

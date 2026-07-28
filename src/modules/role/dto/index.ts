@@ -1,5 +1,5 @@
 import { ApiProperty } from '@nestjs/swagger';
-import { IsNotEmpty, IsOptional, IsString } from 'class-validator';
+import { IsNotEmpty, IsOptional, IsString, IsUUID } from 'class-validator';
 
 export class RoleEmployeeCreateDto {
   @ApiProperty({ description: 'id vai trò' })
@@ -24,6 +24,11 @@ export class PermissionRoleUpdateDto {
 }
 
 export class RoleCreateDto {
+  @ApiProperty({ description: 'Id công ty' })
+  @IsNotEmpty()
+  @IsUUID()
+  companyId: string;
+
   @ApiProperty({ description: 'Mã' })
   @IsNotEmpty()
   @IsString()
