@@ -5,7 +5,6 @@ import {
 } from '@nestjs/common';
 import { JwtService } from '@nestjs/jwt';
 import { instanceToPlain } from 'class-transformer';
-import * as crypto from 'crypto';
 import { FindOptionsWhere, ILike, In } from 'typeorm';
 import { v4 as uuidv4 } from 'uuid';
 import {
@@ -305,7 +304,7 @@ export class DeviceService {
       );
       imageUrl = uploaded.fileUrl;
     } catch {
-      // Fallback: lưu data URL nếu upload thất bại (dev/local)
+      //! Fallback: lưu data URL nếu upload thất bại (dev/local)
     }
 
     const screenshot = new RemoteScreenshotEntity();
@@ -363,7 +362,7 @@ export class DeviceService {
     });
     if (!branch) throw new NotFoundException('Không tìm thấy chi nhánh');
 
-    const deviceCode = crypto.randomUUID();
+    const deviceCode = uuidv4();
     const device = new DeviceEntity();
     device.id = uuidv4();
     device.branchId = dto.branchId;
@@ -796,7 +795,9 @@ export class DeviceService {
 
   private buildPlaylistResponse(device: DeviceEntity, playlist: any) {
     const items = (playlist.playlistItems || [])
-      .filter((item: any) => !item.isDeleted && item.media && !item.media.isDeleted)
+      .filter(
+        (item: any) => !item.isDeleted && item.media && !item.media.isDeleted,
+      )
       .sort(
         (a: any, b: any) =>
           a.zoneId.localeCompare(b.zoneId) || a.sortOrder - b.sortOrder,
