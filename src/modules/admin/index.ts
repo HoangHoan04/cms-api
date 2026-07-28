@@ -39,6 +39,8 @@ import { TimeSlotAdminController } from '../time-slot/controllers/time-slot-admi
 import { TimeSlotModule } from '../time-slot/time-slot.module';
 import { UserController } from '../user/user.controller';
 import { UserModule } from '../user/user.module';
+import { EmergencyBroadcastController } from '../emergency-broadcast/emergency-broadcast.controller';
+import { EmergencyBroadcastModule } from '../emergency-broadcast/emergency-broadcast.module';
 
 @ChildModule({
   prefix: PREFIX_MODULE.admin,
@@ -62,6 +64,7 @@ import { UserModule } from '../user/user.module';
     PlaylistAdminController,
     PlaylistItemAdminController,
     PlaylistTargetAdminController,
+    EmergencyBroadcastController,
   ],
   imports: [
     AuthModule,
@@ -83,6 +86,7 @@ import { UserModule } from '../user/user.module';
     PlaylistModule,
     PlaylistItemModule,
     PlaylistTargetModule,
+    EmergencyBroadcastModule,
   ],
   exports: [],
 })
