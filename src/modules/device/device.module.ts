@@ -12,9 +12,11 @@ import {
   MediaRepository,
   PlaylistTargetRepository,
   ProofOfPlayRepository,
+  RemoteScreenshotRepository,
 } from '~/repositories';
 import { TypeOrmExModule } from '~/typeorm';
 import { ActionLogModule } from '../action-log/action-log.module';
+import { UploadFileModule } from '../upload-file/upload-file.module';
 import { DeviceService } from './device.service';
 
 @Module({
@@ -31,9 +33,11 @@ import { DeviceService } from './device.service';
       EmergencyBroadcastRepository,
       BranchRepository,
       MediaRepository,
+      RemoteScreenshotRepository,
     ]),
     ActionLogModule,
     JwtModule,
+    UploadFileModule,
   ],
   providers: [DeviceService],
   exports: [DeviceService],

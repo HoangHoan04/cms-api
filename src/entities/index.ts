@@ -19,6 +19,7 @@ export * from './playlist.entity';
 export * from './proof-of-play.entity';
 export * from './remote-screenshot.entity';
 export * from './role.entity';
+export * from './screen-resolution.entity';
 export * from './user-role.entity';
 export * from './user-token.entity';
 export * from './user.entity';

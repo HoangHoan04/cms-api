@@ -1,6 +1,6 @@
 import { ApiProperty } from '@nestjs/swagger';
 import { Column, Entity, JoinColumn, ManyToOne } from 'typeorm';
-import { EPairingStatusEnum } from '~/common/enums';
+import { EOsTypeEnum, EPairingStatusEnum } from '~/common/enums';
 import { BranchEntity, DeviceEntity } from '.';
 import { BaseEntity } from './base.entity';
 
@@ -25,6 +25,10 @@ export class DevicePairingCodeEntity extends BaseEntity {
     name: 'deviceHintCode',
   })
   deviceHintCode?: string;
+
+  @ApiProperty({ description: 'Hệ điều hành Player', enum: EOsTypeEnum })
+  @Column({ type: 'varchar', length: 100, nullable: true, name: 'osType' })
+  osType?: string;
 
   @Column({ type: 'uuid', nullable: true, name: 'branchId' })
   branchId?: string;

@@ -1,4 +1,4 @@
-import { Body, Param, UseGuards } from '@nestjs/common';
+import { Body, Param, Req, UseGuards } from '@nestjs/common';
 import { ApiBearerAuth, ApiOperation, ApiTags } from '@nestjs/swagger';
 import { DeviceAuthGuard } from '~/common/guards';
 import {
@@ -16,6 +16,7 @@ import {
   ProofOfPlayDto,
   RefreshDeviceTokenDto,
   RequestPairingCodeDto,
+  UploadScreenshotDto,
 } from '../dto';
 
 @ApiTags('Player - Device')
@@ -49,8 +50,14 @@ export class DevicePlayerController {
     @Param('deviceId') deviceId: string,
     @Body() data: HeartbeatDto,
     @CurrentDevice() device: DeviceEntity,
+    @Req() req: any,
   ) {
-    return await this.service.recordHeartbeat(device, data);
+    const clientIp =
+      req.headers['x-forwarded-for']?.split(',')[0]?.trim() ||
+      req.ip ||
+      req.connection?.remoteAddress ||
+      '';
+    return await this.service.recordHeartbeat(device, data, clientIp);
   }
 
   @ApiOperation({ summary: 'Lấy danh sách lệnh PENDING' })
@@ -100,5 +107,16 @@ export class DevicePlayerController {
     @CurrentDevice() device: DeviceEntity,
   ) {
     return await this.service.recordProofOfPlay(device, data);
+  }
+
+  @ApiOperation({ summary: 'Upload ảnh chụp màn hình từ Player' })
+  @ApiBearerAuth()
+  @UseGuards(DeviceAuthGuard)
+  @DefPost('screenshots')
+  async uploadScreenshot(
+    @Body() data: UploadScreenshotDto,
+    @CurrentDevice() device: DeviceEntity,
+  ) {
+    return await this.service.saveScreenshot(device, data);
   }
 }

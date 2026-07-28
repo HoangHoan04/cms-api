@@ -27,6 +27,8 @@ import { PlaylistAdminController } from '../playlist/controllers/playlist-admin.
 import { PlaylistModule } from '../playlist/playlist.module';
 import { RoleController } from '../role/role.controller';
 import { RoleModule } from '../role/role.module';
+import { ScreenResolutionAdminController } from '../screen-resolution/controllers/screen-resolution-admin.controller';
+import { ScreenResolutionModule } from '../screen-resolution/screen-resolution.module';
 import { UserController } from '../user/user.controller';
 import { UserModule } from '../user/user.module';
 
@@ -43,6 +45,7 @@ import { UserModule } from '../user/user.module';
     DeviceAdminController,
     DeviceGroupAdminController,
     RoleController,
+    ScreenResolutionAdminController,
     UserController,
     MediaAdminController,
     LayoutAdminController,
@@ -59,6 +62,7 @@ import { UserModule } from '../user/user.module';
     DeviceModule,
     DeviceGroupModule,
     RoleModule,
+    ScreenResolutionModule,
     UserModule,
     MediaModule,
     LayoutModule,

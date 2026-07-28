@@ -31,6 +31,7 @@ import {
   EmergencyBroadcastEntity,
   PlaylistTargetEntity,
   ProofOfPlayEntity,
+  RemoteScreenshotEntity,
 } from '~/entities';
 import {
   BranchRepository,
@@ -44,7 +45,9 @@ import {
   MediaRepository,
   PlaylistTargetRepository,
   ProofOfPlayRepository,
+  RemoteScreenshotRepository,
 } from '~/repositories';
+import { UploadFileService } from '../upload-file/upload-file.service';
 import { generateOtp } from '~/utils';
 import { ActionLogCreateDto } from '../action-log/action-log.dto';
 import { ActionLogService } from '../action-log/action-log.service';
@@ -58,6 +61,8 @@ import {
   RefreshDeviceTokenDto,
   RequestPairingCodeDto,
   SendCommandDto,
+  UpdateDeviceDto,
+  UploadScreenshotDto,
 } from './dto';
 
 @Injectable()
@@ -74,8 +79,10 @@ export class DeviceService {
     private readonly emergencyRepo: EmergencyBroadcastRepository,
     private readonly branchRepo: BranchRepository,
     private readonly mediaRepo: MediaRepository,
+    private readonly screenshotRepo: RemoteScreenshotRepository,
     private readonly actionLogService: ActionLogService,
     private readonly jwtService: JwtService,
+    private readonly uploadFileService: UploadFileService,
   ) {}
 
   async requestPairingCode(dto: RequestPairingCodeDto) {
@@ -94,6 +101,7 @@ export class DeviceService {
     pairing.id = uuidv4();
     pairing.code = code;
     pairing.deviceHintCode = dto.deviceHintCode;
+    pairing.osType = dto.osType;
     pairing.status = EPairingStatusEnum.PENDING.code;
     pairing.expiresAt = expiresAt;
 
@@ -169,10 +177,167 @@ export class DeviceService {
   async findById(data: IdDto) {
     const item = await this.repo.findOne({
       where: { id: data.id },
-      relations: { branch: true, deviceGroup: true, credentials: true },
+      relations: {
+        branch: true,
+        deviceGroup: true,
+        credentials: true,
+        screenResolutionEntity: true,
+      },
     });
     if (!item) throw new NotFoundException('Không tìm thấy thiết bị');
-    return { message: 'Thành công', data: item };
+
+    const latestScreenshot = await this.screenshotRepo.findOne({
+      where: { deviceId: item.id },
+      order: { createdAt: 'DESC' },
+    });
+
+    return {
+      message: 'Thành công',
+      data: this.buildDeviceDetail(item, latestScreenshot),
+    };
+  }
+
+  async update(dto: UpdateDeviceDto, user?: UserDto) {
+    const device = await this.repo.findOne({ where: { id: dto.id } });
+    if (!device) throw new NotFoundException('Không tìm thấy thiết bị');
+
+    const oldValue = instanceToPlain(device);
+    const editableFields: (keyof UpdateDeviceDto)[] = [
+      'name',
+      'description',
+      'screenLabel',
+      'screenType',
+      'orientation',
+      'timezone',
+      'language',
+      'defaultInterleave',
+      'emailAlertsEnabled',
+      'alertEmails',
+      'screenConfig',
+      'isSupported',
+      'remoteServerUrl',
+      'sharingEnabled',
+      'bandwidthLimitMbps',
+      'commercialLicenseKey',
+      'cmsTransferEnabled',
+      'isMobile',
+      'isOutdoor',
+      'customId',
+      'costPerPlay',
+      'displaysPerPlay',
+      'groupId',
+    ];
+
+    for (const field of editableFields) {
+      if (dto[field] !== undefined) {
+        (device as any)[field] = dto[field];
+      }
+    }
+    device.updatedAt = new Date();
+    if (user) device.updatedBy = user.id;
+
+    const saved = await this.repo.save(device);
+
+    if (user) {
+      const actionLogDto: ActionLogCreateDto = {
+        functionId: device.id,
+        functionType: 'DeviceEntity',
+        actionType: EActionLogEnum.UPDATE.code,
+        createdByCode: user.id,
+        createdByName: user.fullName || user.email,
+        createdNote: `Nhân viên ${user.fullName} cập nhật thiết bị: ${device.name}`,
+        oldValue,
+        newValue: instanceToPlain(saved),
+      };
+      await this.actionLogService.create(actionLogDto);
+    }
+
+    return {
+      message: 'Cập nhật thiết bị thành công',
+      data: saved,
+    };
+  }
+
+  async getCommands(deviceId: string) {
+    const device = await this.repo.findOne({ where: { id: deviceId } });
+    if (!device) throw new NotFoundException('Không tìm thấy thiết bị');
+
+    const list = await this.commandRepo.find({
+      where: { deviceId },
+      order: { createdAt: 'DESC' },
+      take: 50,
+    });
+
+    return { message: 'Thành công', data: list };
+  }
+
+  async getScreenshots(deviceId: string) {
+    const device = await this.repo.findOne({ where: { id: deviceId } });
+    if (!device) throw new NotFoundException('Không tìm thấy thiết bị');
+
+    const list = await this.screenshotRepo.find({
+      where: { deviceId },
+      order: { createdAt: 'DESC' },
+      take: 20,
+    });
+
+    return { message: 'Thành công', data: list };
+  }
+
+  async saveScreenshot(device: DeviceEntity, dto: UploadScreenshotDto) {
+    const base64 = dto.imageBase64.replace(/^data:image\/\w+;base64,/, '');
+    const buffer = Buffer.from(base64, 'base64');
+    const file = {
+      buffer,
+      originalname: `screenshot-${device.id}-${Date.now()}.png`,
+      mimetype: 'image/png',
+      size: buffer.length,
+    } as Express.Multer.File;
+
+    let imageUrl = dto.imageBase64;
+    try {
+      const uploaded = await this.uploadFileService.uploadImage(
+        file,
+        'device-screenshots',
+      );
+      imageUrl = uploaded.fileUrl;
+    } catch {
+      // Fallback: lưu data URL nếu upload thất bại (dev/local)
+    }
+
+    const screenshot = new RemoteScreenshotEntity();
+    screenshot.id = uuidv4();
+    screenshot.deviceId = device.id;
+    screenshot.imageUrl = imageUrl;
+    screenshot.createdAt = new Date();
+
+    const saved = await this.screenshotRepo.save(screenshot);
+    return { message: 'Lưu ảnh chụp màn hình thành công', data: saved };
+  }
+
+  private buildDeviceDetail(
+    device: DeviceEntity,
+    latestScreenshot?: RemoteScreenshotEntity | null,
+  ) {
+    const ramEmptyPercent =
+      device.ramUsagePercent != null
+        ? Math.max(0, 100 - Number(device.ramUsagePercent))
+        : null;
+
+    return {
+      ...instanceToPlain(device),
+      address: device.branch?.address || null,
+      effectiveTimezone: device.timezone || device.branch?.timezone || null,
+      isAuthenticated: !!device.credentials,
+      isLoggedIn:
+        device.status === EDeviceStatusEnum.ONLINE.code && !!device.credentials,
+      ramEmptyPercent,
+      screenSize:
+        device.screenWidth && device.screenHeight
+          ? `${device.screenWidth}x${device.screenHeight}`
+          : device.screenResolution || null,
+      latestScreenshot: latestScreenshot || null,
+    };
   }
 
   async pairDevice(dto: PairDeviceDto, user?: UserDto) {
@@ -201,6 +366,7 @@ export class DeviceService {
     device.branchId = dto.branchId;
     device.name = dto.name;
     device.deviceCode = deviceCode;
+    device.osType = pairing.osType;
     device.status = EDeviceStatusEnum.PENDING_ACTIVATION.code;
     device.createdAt = new Date();
     if (user) device.createdBy = user.id;
@@ -367,6 +533,15 @@ export class DeviceService {
 
     const saved = await this.commandRepo.save(cmd);
 
+    await this.repo.update(
+      { id: dto.deviceId },
+      {
+        lastCommandType: dto.commandType,
+        lastCommandAt: new Date(),
+        updatedAt: new Date(),
+      },
+    );
+
     if (user) {
       const actionLogDto: ActionLogCreateDto = {
         functionId: device.id,
@@ -400,7 +575,11 @@ export class DeviceService {
     return { message: 'Thành công', data: list };
   }
 
-  async recordHeartbeat(device: DeviceEntity, dto: HeartbeatDto) {
+  async recordHeartbeat(
+    device: DeviceEntity,
+    dto: HeartbeatDto,
+    clientIp?: string,
+  ) {
     const hb = new DeviceHeartbeatEntity();
     hb.id = uuidv4();
     hb.deviceId = device.id;
@@ -414,15 +593,53 @@ export class DeviceService {
 
     await this.heartbeatRepo.save(hb);
 
+    const now = new Date();
     const updatePayload: Record<string, any> = {
-      lastPingAt: new Date(),
+      lastPingAt: now,
+      lastLoginAt: now,
       status: EDeviceStatusEnum.ONLINE.code,
-      updatedAt: new Date(),
+      updatedAt: now,
     };
-    if (dto.appVersion) updatePayload.appVersion = dto.appVersion;
-    if (dto.ipAddress) updatePayload.ipAddress = dto.ipAddress;
-    if (dto.screenResolution)
-      updatePayload.screenResolution = dto.screenResolution;
+
+    if (!device.activatedAt) updatePayload.activatedAt = now;
+
+    const telemetryFields: (keyof HeartbeatDto)[] = [
+      'appVersion',
+      'ipAddress',
+      'screenResolution',
+      'osType',
+      'screenName',
+      'macAddress',
+      'language',
+      'latitude',
+      'longitude',
+      'storageTotalMb',
+      'storageFreeMb',
+      'screenWidth',
+      'screenHeight',
+      'orientation',
+      'osVersion',
+      'osSdk',
+      'manufacturer',
+      'brand',
+      'model',
+      'timezone',
+      'screenType',
+      'isMobile',
+      'customId',
+      'currentLayoutId',
+      'currentLayoutName',
+    ];
+
+    for (const field of telemetryFields) {
+      if (dto[field] !== undefined && dto[field] !== null) {
+        updatePayload[field] = dto[field];
+      }
+    }
+
+    if (dto.ramUsage != null) updatePayload.ramUsagePercent = dto.ramUsage;
+    if (dto.storageFreeMb != null) updatePayload.storageFreeMb = dto.storageFreeMb;
+    if (!dto.ipAddress && clientIp) updatePayload.ipAddress = clientIp;
 
     await this.repo.update({ id: device.id }, updatePayload);
 
@@ -549,6 +766,8 @@ export class DeviceService {
         : null,
     }));
 
+    await this.cacheCurrentLayout(device, playlist.layout);
+
     return {
       message: 'Thành công',
       data: {
@@ -563,6 +782,18 @@ export class DeviceService {
         },
       },
     };
+  }
+
+  private async cacheCurrentLayout(device: DeviceEntity, layout?: any) {
+    if (!layout?.id) return;
+    await this.repo.update(
+      { id: device.id },
+      {
+        currentLayoutId: layout.id,
+        currentLayoutName: layout.name || null,
+        updatedAt: new Date(),
+      },
+    );
   }
 
   async reportContentSync(device: DeviceEntity, dto: ContentSyncReportDto) {

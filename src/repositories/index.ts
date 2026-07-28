@@ -21,6 +21,7 @@ import {
   ProofOfPlayEntity,
   RemoteScreenshotEntity,
   RoleEntity,
+  ScreenResolutionEntity,
   UserEntity,
   UserRoleEntity,
   UserTokenEntity,
@@ -86,6 +87,9 @@ export class ProofOfPlayRepository extends Repository<ProofOfPlayEntity> {}
 
 @CustomRepository(RemoteScreenshotEntity)
 export class RemoteScreenshotRepository extends Repository<RemoteScreenshotEntity> {}
+
+@CustomRepository(ScreenResolutionEntity)
+export class ScreenResolutionRepository extends Repository<ScreenResolutionEntity> {}
 
 @CustomRepository(RoleEntity)
 export class RoleRepository extends Repository<RoleEntity> {}

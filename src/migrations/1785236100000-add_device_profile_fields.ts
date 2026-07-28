@@ -1,0 +1,93 @@
+import { MigrationInterface, QueryRunner } from 'typeorm';
+
+export class AddDeviceProfileFields1785236100000 implements MigrationInterface {
+  public async up(queryRunner: QueryRunner): Promise<void> {
+    await queryRunner.query(`
+      ALTER TABLE "devices"
+      ADD COLUMN IF NOT EXISTS "screenName" character varying(100),
+      ADD COLUMN IF NOT EXISTS "screenType" character varying(50),
+      ADD COLUMN IF NOT EXISTS "description" text,
+      ADD COLUMN IF NOT EXISTS "macAddress" character varying(50),
+      ADD COLUMN IF NOT EXISTS "language" character varying(20),
+      ADD COLUMN IF NOT EXISTS "latitude" numeric(10,7),
+      ADD COLUMN IF NOT EXISTS "longitude" numeric(10,7),
+      ADD COLUMN IF NOT EXISTS "storageTotalMb" integer,
+      ADD COLUMN IF NOT EXISTS "storageFreeMb" integer,
+      ADD COLUMN IF NOT EXISTS "ramUsagePercent" numeric(5,2),
+      ADD COLUMN IF NOT EXISTS "screenLabel" character varying(100),
+      ADD COLUMN IF NOT EXISTS "defaultInterleave" boolean NOT NULL DEFAULT false,
+      ADD COLUMN IF NOT EXISTS "emailAlertsEnabled" boolean NOT NULL DEFAULT false,
+      ADD COLUMN IF NOT EXISTS "alertEmails" jsonb,
+      ADD COLUMN IF NOT EXISTS "screenConfig" jsonb,
+      ADD COLUMN IF NOT EXISTS "isSupported" boolean NOT NULL DEFAULT true,
+      ADD COLUMN IF NOT EXISTS "timezone" character varying(50),
+      ADD COLUMN IF NOT EXISTS "remoteServerUrl" character varying(255),
+      ADD COLUMN IF NOT EXISTS "sharingEnabled" boolean NOT NULL DEFAULT false,
+      ADD COLUMN IF NOT EXISTS "bandwidthLimitMbps" integer,
+      ADD COLUMN IF NOT EXISTS "commercialLicenseKey" character varying(255),
+      ADD COLUMN IF NOT EXISTS "cmsTransferEnabled" boolean NOT NULL DEFAULT false,
+      ADD COLUMN IF NOT EXISTS "isMobile" boolean NOT NULL DEFAULT false,
+      ADD COLUMN IF NOT EXISTS "isOutdoor" boolean NOT NULL DEFAULT false,
+      ADD COLUMN IF NOT EXISTS "customId" character varying(100),
+      ADD COLUMN IF NOT EXISTS "costPerPlay" numeric(12,4),
+      ADD COLUMN IF NOT EXISTS "displaysPerPlay" integer,
+      ADD COLUMN IF NOT EXISTS "osVersion" character varying(50),
+      ADD COLUMN IF NOT EXISTS "osSdk" character varying(50),
+      ADD COLUMN IF NOT EXISTS "manufacturer" character varying(100),
+      ADD COLUMN IF NOT EXISTS "brand" character varying(100),
+      ADD COLUMN IF NOT EXISTS "model" character varying(100),
+      ADD COLUMN IF NOT EXISTS "lastLoginAt" TIMESTAMP WITH TIME ZONE,
+      ADD COLUMN IF NOT EXISTS "screenWidth" integer,
+      ADD COLUMN IF NOT EXISTS "screenHeight" integer,
+      ADD COLUMN IF NOT EXISTS "currentLayoutId" uuid,
+      ADD COLUMN IF NOT EXISTS "currentLayoutName" character varying(100),
+      ADD COLUMN IF NOT EXISTS "lastCommandType" character varying(50),
+      ADD COLUMN IF NOT EXISTS "lastCommandAt" TIMESTAMP WITH TIME ZONE;
+    `);
+  }
+
+  public async down(queryRunner: QueryRunner): Promise<void> {
+    await queryRunner.query(`
+      ALTER TABLE "devices"
+      DROP COLUMN IF EXISTS "screenName",
+      DROP COLUMN IF EXISTS "screenType",
+      DROP COLUMN IF EXISTS "description",
+      DROP COLUMN IF EXISTS "macAddress",
+      DROP COLUMN IF EXISTS "language",
+      DROP COLUMN IF EXISTS "latitude",
+      DROP COLUMN IF EXISTS "longitude",
+      DROP COLUMN IF EXISTS "storageTotalMb",
+      DROP COLUMN IF EXISTS "storageFreeMb",
+      DROP COLUMN IF EXISTS "ramUsagePercent",
+      DROP COLUMN IF EXISTS "screenLabel",
+      DROP COLUMN IF EXISTS "defaultInterleave",
+      DROP COLUMN IF EXISTS "emailAlertsEnabled",
+      DROP COLUMN IF EXISTS "alertEmails",
+      DROP COLUMN IF EXISTS "screenConfig",
+      DROP COLUMN IF EXISTS "isSupported",
+      DROP COLUMN IF EXISTS "timezone",
+      DROP COLUMN IF EXISTS "remoteServerUrl",
+      DROP COLUMN IF EXISTS "sharingEnabled",
+      DROP COLUMN IF EXISTS "bandwidthLimitMbps",
+      DROP COLUMN IF EXISTS "commercialLicenseKey",
+      DROP COLUMN IF EXISTS "cmsTransferEnabled",
+      DROP COLUMN IF EXISTS "isMobile",
+      DROP COLUMN IF EXISTS "isOutdoor",
+      DROP COLUMN IF EXISTS "customId",
+      DROP COLUMN IF EXISTS "costPerPlay",
+      DROP COLUMN IF EXISTS "displaysPerPlay",
+      DROP COLUMN IF EXISTS "osVersion",
+      DROP COLUMN IF EXISTS "osSdk",
+      DROP COLUMN IF EXISTS "manufacturer",
+      DROP COLUMN IF EXISTS "brand",
+      DROP COLUMN IF EXISTS "model",
+      DROP COLUMN IF EXISTS "lastLoginAt",
+      DROP COLUMN IF EXISTS "screenWidth",
+      DROP COLUMN IF EXISTS "screenHeight",
+      DROP COLUMN IF EXISTS "currentLayoutId",
+      DROP COLUMN IF EXISTS "currentLayoutName",
+      DROP COLUMN IF EXISTS "lastCommandType",
+      DROP COLUMN IF EXISTS "lastCommandAt";
+    `);
+  }
+}
