@@ -56,7 +56,7 @@ export class EmployeeEntity extends BaseEntity {
   status: string;
 
   @ApiProperty({ description: 'ID công ty' })
-  @Column({ type: 'uuid', nullable: false, name: 'companyId' })
+  @Column({ type: 'uuid', nullable: false })
   companyId: string;
 
   @ManyToOne(() => CompanyEntity, (company) => company.employees, {
@@ -68,7 +68,7 @@ export class EmployeeEntity extends BaseEntity {
   @ApiProperty({
     description: 'ID chi nhánh trực thuộc (nếu không gắn phòng ban)',
   })
-  @Column({ type: 'uuid', nullable: true, name: 'branchId' })
+  @Column({ type: 'uuid', nullable: true })
   branchId?: string;
 
   @ManyToOne(() => BranchEntity, (branch) => branch.employees, {
@@ -79,7 +79,7 @@ export class EmployeeEntity extends BaseEntity {
   branch?: BranchEntity;
 
   @ApiProperty({ description: 'ID phòng ban trực thuộc' })
-  @Column({ type: 'uuid', nullable: true, name: 'departmentId' })
+  @Column({ type: 'uuid', nullable: true })
   departmentId?: string;
 
   @ManyToOne(() => DepartmentEntity, (dept) => dept.employees, {

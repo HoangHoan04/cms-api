@@ -31,6 +31,8 @@ import { RoleController } from '../role/role.controller';
 import { RoleModule } from '../role/role.module';
 import { ScreenResolutionAdminController } from '../screen-resolution/controllers/screen-resolution-admin.controller';
 import { ScreenResolutionModule } from '../screen-resolution/screen-resolution.module';
+import { TimeSlotAdminController } from '../time-slot/controllers/time-slot-admin.controller';
+import { TimeSlotModule } from '../time-slot/time-slot.module';
 import { UserController } from '../user/user.controller';
 import { UserModule } from '../user/user.module';
 
@@ -49,6 +51,7 @@ import { UserModule } from '../user/user.module';
     DeviceGroupAdminController,
     RoleController,
     ScreenResolutionAdminController,
+    TimeSlotAdminController,
     UserController,
     MediaAdminController,
     LayoutAdminController,
@@ -67,6 +70,7 @@ import { UserModule } from '../user/user.module';
     DeviceGroupModule,
     RoleModule,
     ScreenResolutionModule,
+    TimeSlotModule,
     UserModule,
     MediaModule,
     LayoutModule,

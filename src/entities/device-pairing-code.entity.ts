@@ -9,31 +9,25 @@ export class DevicePairingCodeEntity extends BaseEntity {
   @ApiProperty({
     description: 'Mã 6 số hiển thị trên màn hình lúc khởi động Player',
   })
-  @Column({
-    type: 'varchar',
-    length: 10,
-    unique: true,
-    nullable: false,
-    name: 'code',
-  })
+  @Column({ type: 'varchar', length: 10, unique: true, nullable: false })
   code: string;
 
-  @Column({
-    type: 'varchar',
-    length: 100,
-    nullable: true,
-    name: 'deviceHintCode',
+  @ApiProperty({
+    description: 'Mã gợi ý hiển thị trên màn hình lúc khởi động Player',
   })
+  @Column({ type: 'varchar', length: 100, nullable: true })
   deviceHintCode?: string;
 
   @ApiProperty({ description: 'Hệ điều hành Player', enum: EOsTypeEnum })
-  @Column({ type: 'varchar', length: 100, nullable: true, name: 'osType' })
+  @Column({ type: 'varchar', length: 100, nullable: true })
   osType?: string;
 
-  @Column({ type: 'uuid', nullable: true, name: 'branchId' })
+  @ApiProperty({ description: 'ID chi nhánh' })
+  @Column({ type: 'uuid', nullable: true })
   branchId?: string;
 
-  @Column({ type: 'uuid', nullable: true, name: 'deviceId' })
+  @ApiProperty({ description: 'ID thiết bị' })
+  @Column({ type: 'uuid', nullable: true })
   deviceId?: string;
 
   @ApiProperty({
@@ -48,15 +42,19 @@ export class DevicePairingCodeEntity extends BaseEntity {
   })
   status: string;
 
+  @ApiProperty({ description: 'Thời điểm hết hạn của mã pairing' })
   @Column({ type: 'timestamptz', nullable: false, name: 'expiresAt' })
   expiresAt: Date;
 
+  @ApiProperty({ description: 'Thời điểm mã pairing được sử dụng' })
   @Column({ type: 'timestamptz', nullable: true, name: 'usedAt' })
   usedAt?: Date;
 
+  @ApiProperty({ description: 'Access token được cấp khi pairing thành công' })
   @Column({ type: 'text', nullable: true, name: 'accessToken' })
   accessToken?: string;
 
+  @ApiProperty({ description: 'Refresh token được cấp khi pairing thành công' })
   @Column({ type: 'text', nullable: true, name: 'refreshToken' })
   refreshToken?: string;
 

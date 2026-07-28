@@ -6,12 +6,10 @@ import {
 import { JwtService } from '@nestjs/jwt';
 import { instanceToPlain } from 'class-transformer';
 import * as crypto from 'crypto';
-import moment from 'moment-timezone';
 import { FindOptionsWhere, ILike, In } from 'typeorm';
 import { v4 as uuidv4 } from 'uuid';
 import {
   EActionLogEnum,
-  EApprovalStatusEnum,
   ECommandStatusEnum,
   EDeviceStatusEnum,
   EPairingStatusEnum,
@@ -28,8 +26,6 @@ import {
   DeviceEntity,
   DeviceHeartbeatEntity,
   DevicePairingCodeEntity,
-  EmergencyBroadcastEntity,
-  PlaylistTargetEntity,
   ProofOfPlayEntity,
   RemoteScreenshotEntity,
 } from '~/entities';
@@ -47,10 +43,10 @@ import {
   ProofOfPlayRepository,
   RemoteScreenshotRepository,
 } from '~/repositories';
-import { UploadFileService } from '../upload-file/upload-file.service';
 import { generateOtp } from '~/utils';
 import { ActionLogCreateDto } from '../action-log/action-log.dto';
 import { ActionLogService } from '../action-log/action-log.service';
+import { UploadFileService } from '../upload-file/upload-file.service';
 import {
   AckCommandDto,
   ContentSyncReportDto,
@@ -181,7 +177,7 @@ export class DeviceService {
         branch: true,
         deviceGroup: true,
         credentials: true,
-        screenResolutionEntity: true,
+        screenResolutions: true,
       },
     });
     if (!item) throw new NotFoundException('Không tìm thấy thiết bị');
@@ -335,7 +331,7 @@ export class DeviceService {
       screenSize:
         device.screenWidth && device.screenHeight
           ? `${device.screenWidth}x${device.screenHeight}`
-          : device.screenResolution || null,
+          : device.screenResolutions?.[0]?.resolution || null,
       latestScreenshot: latestScreenshot || null,
     };
   }
@@ -433,7 +429,9 @@ export class DeviceService {
         ignoreExpiration: false,
       });
     } catch {
-      throw new BadRequestException('Refresh token không hợp lệ hoặc đã hết hạn');
+      throw new BadRequestException(
+        'Refresh token không hợp lệ hoặc đã hết hạn',
+      );
     }
 
     if (!payload?.deviceId || payload.type !== 'refresh') {
@@ -644,7 +642,8 @@ export class DeviceService {
     }
 
     if (dto.ramUsage != null) updatePayload.ramUsagePercent = dto.ramUsage;
-    if (dto.storageFreeMb != null) updatePayload.storageFreeMb = dto.storageFreeMb;
+    if (dto.storageFreeMb != null)
+      updatePayload.storageFreeMb = dto.storageFreeMb;
     if (!dto.ipAddress && clientIp) updatePayload.ipAddress = clientIp;
 
     await this.repo.update({ id: device.id }, updatePayload);
@@ -688,75 +687,92 @@ export class DeviceService {
   }
 
   async resolveContent(device: DeviceEntity) {
-    const branch = await this.branchRepo.findOne({
-      where: { id: device.branchId },
-    });
-    const timezone = branch?.timezone || 'Asia/Ho_Chi_Minh';
-    const now = moment().tz(timezone);
+    // const branch = await this.branchRepo.findOne({
+    //   where: { id: device.branchId },
+    // });
+    // const timezone = branch?.timezone || 'Asia/Ho_Chi_Minh';
+    // const now = moment().tz(timezone);
+    // const emergencyWhere: FindOptionsWhere<EmergencyBroadcastEntity>[] = [
+    //   { deviceId: device.id },
+    // ];
+    // if (device.branchId) {
+    //   emergencyWhere.push({ branchId: device.branchId });
+    // }
+    // if (device.groupId) {
+    //   emergencyWhere.push({ deviceGroupId: device.groupId });
+    // }
+    // const emergencies = await this.emergencyRepo.find({
+    //   where: emergencyWhere,
+    //   relations: { media: true },
+    // });
+    // const activeEmergency = emergencies.find(
+    //   (e) =>
+    //     e.isActive &&
+    //     moment(e.startsAt).tz(timezone).isSameOrBefore(now) &&
+    //     moment(e.expiresAt).tz(timezone).isAfter(now),
+    // );
+    // if (activeEmergency) {
+    //   return {
+    //     message: 'Thành công',
+    //     data: {
+    //       type: 'EMERGENCY',
+    //       emergency: activeEmergency,
+    //     },
+    //   };
+    // }
+    // const campaigns = await this.campaignScheduleRepo.find({
+    //   where: { isDeleted: false, isActive: true },
+    //   relations: {
+    //     timeSlot: true,
+    //     playlist: { layout: true, playlistItems: { media: true } },
+    //   },
+    // });
+    // const validCampaigns = campaigns.filter(
+    //   (c) =>
+    //     campaignMatchesDevice(c, device) &&
+    //     isCampaignScheduleActive(c, timezone),
+    // );
+    // if (validCampaigns.length > 0) {
+    //   validCampaigns.sort((a, b) => b.priority - a.priority);
+    //   const chosenCampaign = validCampaigns[0];
+    //   const playlist = chosenCampaign.playlist;
+    //   if (playlist) {
+    //     return this.buildPlaylistResponse(device, playlist);
+    //   }
+    // }
+    // const targetWhere: FindOptionsWhere<PlaylistTargetEntity>[] = [
+    //   { deviceId: device.id },
+    // ];
+    // if (device.branchId) {
+    //   targetWhere.push({ branchId: device.branchId });
+    // }
+    // if (device.groupId) {
+    //   targetWhere.push({ deviceGroupId: device.groupId });
+    // }
+    // const targets = await this.playlistTargetRepo.find({
+    //   where: targetWhere,
+    //   relations: {
+    //     timeSlot: true,
+    //     playlist: { layout: true, playlistItems: { media: true } },
+    //   },
+    // });
+    // const validTargets = targets.filter((t) =>
+    //   isPlaylistTargetActive(t, timezone),
+    // );
+    // if (validTargets.length === 0) {
+    //   return { message: 'Thành công', data: { type: 'NONE' } };
+    // }
+    // validTargets.sort((a, b) => b.priority - a.priority);
+    // const chosen = validTargets[0];
+    // const playlist = chosen.playlist;
+    // if (!playlist) {
+    //   return { message: 'Thành công', data: { type: 'NONE' } };
+    // }
+    // return this.buildPlaylistResponse(device, playlist);
+  }
 
-    const emergencyWhere: FindOptionsWhere<EmergencyBroadcastEntity>[] = [
-      { deviceId: device.id },
-    ];
-    if (device.branchId) {
-      emergencyWhere.push({ branchId: device.branchId });
-    }
-    if (device.groupId) {
-      emergencyWhere.push({ deviceGroupId: device.groupId });
-    }
-
-    const emergencies = await this.emergencyRepo.find({
-      where: emergencyWhere,
-      relations: { media: true },
-    });
-
-    const activeEmergency = emergencies.find(
-      (e) =>
-        e.isActive &&
-        moment(e.startsAt).tz(timezone).isSameOrBefore(now) &&
-        moment(e.expiresAt).tz(timezone).isAfter(now),
-    );
-
-    if (activeEmergency) {
-      return {
-        message: 'Thành công',
-        data: {
-          type: 'EMERGENCY',
-          emergency: activeEmergency,
-        },
-      };
-    }
-
-    const targetWhere: FindOptionsWhere<PlaylistTargetEntity>[] = [
-      { deviceId: device.id },
-    ];
-    if (device.branchId) {
-      targetWhere.push({ branchId: device.branchId });
-    }
-    if (device.groupId) {
-      targetWhere.push({ deviceGroupId: device.groupId });
-    }
-
-    const targets = await this.playlistTargetRepo.find({
-      where: targetWhere,
-      relations: { playlist: { layout: true, playlistItems: { media: true } } },
-    });
-
-    const validTargets = targets.filter((t) =>
-      this.isPlaylistTargetActive(t, timezone),
-    );
-
-    if (validTargets.length === 0) {
-      return { message: 'Thành công', data: { type: 'NONE' } };
-    }
-
-    validTargets.sort((a, b) => b.priority - a.priority);
-    const chosen = validTargets[0];
-    const playlist = chosen.playlist;
-    if (!playlist) {
-      return { message: 'Thành công', data: { type: 'NONE' } };
-    }
-
-    const items = (playlist.playlistItems || []).map((item) => ({
+  private buildPlaylistResponse(device: DeviceEntity, playlist: any) {
+    const items = (playlist.playlistItems || []).map((item: any) => ({
       id: item.id,
       mediaId: item.mediaId,
       zoneId: item.zoneId,
@@ -772,7 +788,7 @@ export class DeviceService {
         : null,
     }));
 
-    await this.cacheCurrentLayout(device, playlist.layout);
+    void this.cacheCurrentLayout(device, playlist.layout);
 
     return {
       message: 'Thành công',
@@ -846,56 +862,6 @@ export class DeviceService {
     await this.proofRepo.save(pop);
 
     return { message: 'Ghi nhận proof of play thành công', data: pop };
-  }
-
-  private isPlaylistTargetActive(
-    target: PlaylistTargetEntity,
-    timezone: string,
-  ) {
-    if (!target.isActive) return false;
-    if (!target.playlist) return false;
-    if (target.playlist.approvalStatus !== EApprovalStatusEnum.APPROVED.code)
-      return false;
-    if (!target.startDate || !target.endDate) return false;
-
-    const now = moment().tz(timezone || 'Asia/Ho_Chi_Minh');
-    const startDate = moment(target.startDate)
-      .tz(timezone || 'Asia/Ho_Chi_Minh')
-      .startOf('day');
-    const endDate = moment(target.endDate)
-      .tz(timezone || 'Asia/Ho_Chi_Minh')
-      .endOf('day');
-    if (!now.isBetween(startDate, endDate, undefined, '[]')) return false;
-
-    const safeStartTime = target.startTime || '00:00:00';
-    const safeEndTime = target.endTime || '23:59:59';
-    const [startHour, startMinute, startSecond = 0] = safeStartTime
-      .split(':')
-      .map(Number);
-    const [endHour, endMinute, endSecond = 0] = safeEndTime
-      .split(':')
-      .map(Number);
-    const startTime = now.clone().set({
-      hour: startHour,
-      minute: startMinute,
-      second: startSecond,
-      millisecond: 0,
-    });
-    const endTime = now.clone().set({
-      hour: endHour,
-      minute: endMinute,
-      second: endSecond,
-      millisecond: 0,
-    });
-    if (!now.isBetween(startTime, endTime, undefined, '[]')) return false;
-
-    const repeatDays = (target.repeatDays || '')
-      .split(',')
-      .map((d) => Number(d.trim()))
-      .filter((d) => !isNaN(d));
-    if (repeatDays.length > 0 && !repeatDays.includes(now.day())) return false;
-
-    return true;
   }
 
   private parseExpiry(expiry: string): number {

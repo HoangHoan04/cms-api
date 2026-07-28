@@ -14,35 +14,35 @@ import { BaseEntity } from './base.entity';
 @Index('IDX_Role_Company_Code', ['companyId', 'code'], { unique: true })
 export class RoleEntity extends BaseEntity {
   @ApiProperty({ description: 'ID công ty sở hữu vai trò' })
-  @Column({ type: 'uuid', nullable: false, name: 'companyId' })
+  @Column({ type: 'uuid', nullable: false })
   companyId: string;
 
   @ApiProperty({ description: 'Mã vai trò viết liền không dấu' })
-  @Column({ type: 'varchar', nullable: false, name: 'code' })
+  @Column({ type: 'varchar', nullable: false })
   code: string;
 
   @ApiProperty({ description: 'Tên hiển thị của vai trò' })
-  @Column({ type: 'varchar', nullable: false, name: 'name' })
+  @Column({ type: 'varchar', nullable: false })
   name: string;
 
   @ApiProperty({ description: 'Mô tả chi tiết phạm vi trách nhiệm' })
-  @Column({ type: 'text', nullable: true, name: 'description' })
+  @Column({ type: 'text', nullable: true })
   description?: string;
 
   @ApiProperty({
     description: 'Chuỗi JSON stringify cấu hình phân quyền menu UI',
   })
-  @Column({ type: 'text', nullable: true, name: 'roleStringify' })
+  @Column({ type: 'text', nullable: true })
   roleStringify?: string;
 
   @ApiProperty({ description: 'Danh sách các Endpoint API được phép truy cập' })
-  @Column({ type: 'text', nullable: true, name: 'lstPathApiAccess' })
+  @Column({ type: 'text', nullable: true })
   lstPathApiAccess?: string;
 
   @ApiProperty({
     description: 'Danh sách các Endpoint API bị cấm truy cập tuyệt đối',
   })
-  @Column({ type: 'text', nullable: true, name: 'lstPathApiNoAccess' })
+  @Column({ type: 'text', nullable: true })
   lstPathApiNoAccess?: string;
 
   @ManyToOne(() => CompanyEntity, (company) => company.roles, {

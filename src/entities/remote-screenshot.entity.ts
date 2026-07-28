@@ -5,11 +5,12 @@ import { BaseEntity } from './base.entity';
 
 @Entity('remote_screenshots')
 export class RemoteScreenshotEntity extends BaseEntity {
-  @Column({ type: 'uuid', nullable: false, name: 'deviceId' })
+  @ApiProperty({ description: 'ID thiết bị được chụp ảnh màn hình từ xa' })
+  @Column({ type: 'uuid', nullable: false })
   deviceId: string;
 
   @ApiProperty({ description: 'Đường dẫn tệp ảnh chụp lưu trên Storage Cloud' })
-  @Column({ type: 'text', nullable: false, name: 'imageUrl' })
+  @Column({ type: 'text', nullable: false })
   imageUrl: string;
 
   @ManyToOne(() => DeviceEntity, (device) => device.screenshots, {

@@ -13,14 +13,16 @@ import { BaseEntity } from './base.entity';
 
 @Entity('playlists')
 export class PlaylistEntity extends BaseEntity {
-  @Column({ type: 'uuid', nullable: false, name: 'companyId' })
+  @ApiProperty({ description: 'ID công ty sở hữu danh sách phát' })
+  @Column({ type: 'uuid', nullable: false })
   companyId: string;
 
-  @Column({ type: 'uuid', nullable: false, name: 'layoutId' })
+  @ApiProperty({ description: 'ID bố cục (layout) áp dụng cho danh sách phát' })
+  @Column({ type: 'uuid', nullable: false })
   layoutId: string;
 
   @ApiProperty({ description: 'Tên danh sách phát' })
-  @Column({ type: 'varchar', length: 100, nullable: false, name: 'name' })
+  @Column({ type: 'varchar', length: 100, nullable: false })
   name: string;
 
   @ApiProperty({
@@ -31,14 +33,21 @@ export class PlaylistEntity extends BaseEntity {
     type: 'varchar',
     length: 50,
     default: EApprovalStatusEnum.DRAFT.code,
-    name: 'approvalStatus',
   })
   approvalStatus: string;
 
-  @Column({ type: 'uuid', nullable: true, name: 'approvedBy' })
+  @ApiProperty({
+    description: 'ID người dùng đã phê duyệt danh sách phát',
+    required: false,
+  })
+  @Column({ type: 'uuid', nullable: true })
   approvedBy?: string;
 
-  @Column({ type: 'timestamptz', nullable: true, name: 'approvedAt' })
+  @ApiProperty({
+    description: 'Thời điểm danh sách phát được phê duyệt',
+    required: false,
+  })
+  @Column({ type: 'timestamptz', nullable: true })
   approvedAt?: Date;
 
   @ManyToOne(() => CompanyEntity, (company) => company.playlists, {

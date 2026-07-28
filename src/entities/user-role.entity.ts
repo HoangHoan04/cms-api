@@ -6,20 +6,30 @@ import { BaseEntity } from './base.entity';
 @Entity('user_roles')
 @Index('IDX_UserRole_Unique', ['userId', 'roleId'], { unique: true })
 export class UserRoleEntity extends BaseEntity {
-  @Column({ type: 'uuid', nullable: false, name: 'userId' })
+  @ApiProperty({ description: 'ID người dùng được gán vai trò' })
+  @Column({ type: 'uuid', nullable: false })
   userId: string;
 
-  @Column({ type: 'uuid', nullable: false, name: 'roleId' })
+  @ApiProperty({ description: 'ID vai trò được gán cho người dùng' })
+  @Column({ type: 'uuid', nullable: false })
   roleId: string;
 
   @ApiProperty({ description: 'Trạng thái hiệu lực' })
-  @Column({ type: 'boolean', default: true, name: 'isActive' })
+  @Column({ type: 'boolean', default: true })
   isActive: boolean;
 
-  @Column({ type: 'timestamptz', nullable: true, name: 'assignedDate' })
+  @ApiProperty({
+    description: 'Ngày gán vai trò cho người dùng',
+    required: false,
+  })
+  @Column({ type: 'timestamptz', nullable: true })
   assignedDate?: Date;
 
-  @Column({ type: 'text', nullable: true, name: 'note' })
+  @ApiProperty({
+    description: 'Ghi chú thêm về việc gán vai trò',
+    required: false,
+  })
+  @Column({ type: 'text', nullable: true })
   note?: string;
 
   @ManyToOne(() => UserEntity, (user) => user.userRoles, {

@@ -23,6 +23,7 @@ import {
   RemoteScreenshotEntity,
   RoleEntity,
   ScreenResolutionEntity,
+  TimeSlotEntity,
   UserEntity,
   UserRoleEntity,
   UserTokenEntity,
@@ -94,6 +95,9 @@ export class RemoteScreenshotRepository extends Repository<RemoteScreenshotEntit
 
 @CustomRepository(ScreenResolutionEntity)
 export class ScreenResolutionRepository extends Repository<ScreenResolutionEntity> {}
+
+@CustomRepository(TimeSlotEntity)
+export class TimeSlotRepository extends Repository<TimeSlotEntity> {}
 
 @CustomRepository(RoleEntity)
 export class RoleRepository extends Repository<RoleEntity> {}
