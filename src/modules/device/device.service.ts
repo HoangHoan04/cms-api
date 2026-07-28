@@ -426,10 +426,16 @@ export class DeviceService {
   }
 
   async refreshDeviceToken(dto: RefreshDeviceTokenDto) {
-    const payload = this.jwtService.verify(dto.refreshToken, {
-      secret: configEnv().JWT_DEVICE_SECRET,
-      ignoreExpiration: false,
-    });
+    let payload: { deviceId?: string; type?: string };
+    try {
+      payload = this.jwtService.verify(dto.refreshToken, {
+        secret: configEnv().JWT_DEVICE_SECRET,
+        ignoreExpiration: false,
+      });
+    } catch {
+      throw new BadRequestException('Refresh token không hợp lệ hoặc đã hết hạn');
+    }
+
     if (!payload?.deviceId || payload.type !== 'refresh') {
       throw new BadRequestException('Refresh token không hợp lệ');
     }
