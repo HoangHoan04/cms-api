@@ -1,6 +1,7 @@
 import { Repository } from 'typeorm';
 import {
   ActionLogEntity,
+  AppReleaseEntity,
   BranchEntity,
   CompanyEntity,
   DepartmentEntity,
@@ -30,6 +31,9 @@ import { CustomRepository } from '~/typeorm';
 
 @CustomRepository(ActionLogEntity)
 export class ActionLogRepository extends Repository<ActionLogEntity> {}
+
+@CustomRepository(AppReleaseEntity)
+export class AppReleaseRepository extends Repository<AppReleaseEntity> {}
 
 @CustomRepository(BranchEntity)
 export class BranchRepository extends Repository<BranchEntity> {}

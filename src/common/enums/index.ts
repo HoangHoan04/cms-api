@@ -1,4 +1,5 @@
 export * from './action-log.enum';
+export * from './app-release.enum';
 export * from './company.enum';
 export * from './device-command.enum';
 export * from './device-content-sync.enum';
