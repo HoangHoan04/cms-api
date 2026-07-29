@@ -60,6 +60,7 @@ export class DeviceGroupService {
     const group = new DeviceGroupEntity();
     group.id = uuidv4();
     group.branchId = dto.branchId;
+    group.code = dto.code;
     group.name = dto.name;
     group.description = dto.description;
     group.createdBy = user.id;
@@ -96,6 +97,7 @@ export class DeviceGroupService {
     group.updatedBy = user.id;
     group.updatedAt = new Date();
     if (dto.branchId !== undefined) group.branchId = dto.branchId;
+    if (dto.code !== undefined) group.code = dto.code;
     if (dto.name !== undefined) group.name = dto.name;
     if (dto.description !== undefined) group.description = dto.description;
 

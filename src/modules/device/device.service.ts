@@ -176,6 +176,19 @@ export class DeviceService {
     return { data: list, total };
   }
 
+  async selectBox() {
+    const list = await this.repo.find({
+      where: { isDeleted: false, status: EDeviceStatusEnum.ONLINE.code },
+      select: {
+        id: true,
+        name: true,
+        deviceCode: true,
+      },
+      order: { name: 'ASC' },
+    });
+    return { message: 'Thành công', data: list };
+  }
+
   async findById(data: IdDto) {
     const item = await this.repo.findOne({
       where: { id: data.id },
@@ -217,16 +230,8 @@ export class DeviceService {
       'alertEmails',
       'screenConfig',
       'isSupported',
-      'remoteServerUrl',
-      'sharingEnabled',
-      'bandwidthLimitMbps',
-      'commercialLicenseKey',
-      'cmsTransferEnabled',
-      'isMobile',
       'isOutdoor',
       'customId',
-      'costPerPlay',
-      'displaysPerPlay',
       'groupId',
     ];
 
@@ -635,7 +640,6 @@ export class DeviceService {
       'model',
       'timezone',
       'screenType',
-      'isMobile',
       'customId',
       'currentLayoutId',
       'currentLayoutName',
@@ -893,6 +897,67 @@ export class DeviceService {
     await this.proofRepo.save(pop);
 
     return { message: 'Ghi nhận proof of play thành công', data: pop };
+  }
+
+  async approveDevice(data: IdDto, user: UserDto) {
+    const device = await this.repo.findOne({ where: { id: data.id } });
+    if (!device) throw new NotFoundException('Không tìm thấy thiết bị');
+    if (device.status !== EDeviceStatusEnum.PENDING_ACTIVATION.code) {
+      throw new BadRequestException(
+        'Thiết bị không ở trạng thái chờ kích hoạt',
+      );
+    }
+
+    const oldValue = instanceToPlain(device);
+    device.status = EDeviceStatusEnum.ONLINE.code;
+    device.activatedAt = new Date();
+    device.updatedAt = new Date();
+    device.updatedBy = user.id;
+
+    const saved = await this.repo.save(device);
+
+    const actionLogDto: ActionLogCreateDto = {
+      functionId: device.id,
+      functionType: 'DeviceEntity',
+      actionType: EActionLogEnum.ACTIVATE.code,
+      createdByCode: user.id,
+      createdByName: user.fullName || user.email,
+      createdNote: `Nhân viên ${user.fullName} phê duyệt kích hoạt thiết bị: ${device.name}`,
+      oldValue,
+      newValue: instanceToPlain(saved),
+    };
+    await this.actionLogService.create(actionLogDto);
+
+    return {
+      message: 'Phê duyệt kích hoạt thiết bị thành công',
+      data: saved,
+    };
+  }
+
+  async delete(data: IdDto, user: UserDto) {
+    const device = await this.repo.findOne({ where: { id: data.id } });
+    if (!device) throw new NotFoundException('Không tìm thấy thiết bị');
+
+    const oldValue = instanceToPlain(device);
+    device.isDeleted = true;
+    device.updatedAt = new Date();
+    device.updatedBy = user.id;
+
+    const saved = await this.repo.save(device);
+
+    const actionLogDto: ActionLogCreateDto = {
+      functionId: device.id,
+      functionType: 'DeviceEntity',
+      actionType: EActionLogEnum.DELETE.code,
+      createdByCode: user.id,
+      createdByName: user.fullName || user.email,
+      createdNote: `Nhân viên ${user.fullName} xóa thiết bị: ${device.name}`,
+      oldValue,
+      newValue: instanceToPlain(saved),
+    };
+    await this.actionLogService.create(actionLogDto);
+
+    return { message: 'Xóa thiết bị thành công', data: saved };
   }
 
   private parseExpiry(expiry: string): number {

@@ -58,27 +58,27 @@ export const EOrientationTypeEnum = {
 export const EDeviceStatusEnum = {
   ONLINE: {
     code: 'ONLINE',
-    name: 'Online',
+    name: 'Đang hoạt động',
     color: '#00FF00',
   },
   OFFLINE: {
     code: 'OFFLINE',
-    name: 'Offline',
+    name: 'Ngắt kết nối',
     color: '#FF0000',
   },
   ERROR: {
     code: 'ERROR',
-    name: 'Error',
+    name: 'Lỗi',
     color: '#FF00FF',
   },
   MAINTENANCE: {
     code: 'MAINTENANCE',
-    name: 'Maintenance',
+    name: 'Bảo trì',
     color: '#FFFF00',
   },
   PENDING_ACTIVATION: {
     code: 'PENDING_ACTIVATION',
-    name: 'Pending Activation',
+    name: 'Đang chờ kích hoạt',
     color: '#00FFFF',
   },
 };

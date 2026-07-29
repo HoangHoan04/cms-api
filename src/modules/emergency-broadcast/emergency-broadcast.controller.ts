@@ -15,7 +15,7 @@ import { EmergencyBroadcastService } from './emergency-broadcast.service';
 @ApiBearerAuth()
 @UseGuards(JwtAuthGuard)
 export class EmergencyBroadcastController {
-  constructor(private readonly service: EmergencyBroadcastService) {}
+  constructor(private readonly service: EmergencyBroadcastService) { }
 
   @ApiOperation({ summary: 'Tạo mới phát khẩn cấp' })
   @DefPost('create')

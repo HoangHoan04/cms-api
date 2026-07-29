@@ -14,6 +14,11 @@ export class CreateDeviceGroupDto {
   @IsUUID()
   branchId: string;
 
+  @ApiProperty({ description: 'Mã nhóm thiết bị' })
+  @IsNotEmpty()
+  @IsString()
+  code: string;
+
   @ApiProperty({ description: 'Tên nhóm thiết bị' })
   @IsNotEmpty()
   @IsString()

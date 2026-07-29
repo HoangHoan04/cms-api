@@ -5,7 +5,6 @@ import { CurrentUser, DefController, DefGet, DefPost } from '~/core/decorator';
 import { IdDto, PaginationDto, UserDto } from '~/dto';
 import { DeviceService } from '../device.service';
 import {
-  DeviceIdParamDto,
   FilterDeviceDto,
   PairDeviceDto,
   SendCommandDto,
@@ -29,6 +28,12 @@ export class DeviceAdminController {
   @DefPost('pagination')
   async pagination(@Body() body: PaginationDto<FilterDeviceDto>) {
     return await this.service.pagination(body);
+  }
+
+  @ApiOperation({ summary: 'Lấy danh sách nhóm thiết bị để chọn' })
+  @DefPost('select-box')
+  async selectBox() {
+    return await this.service.selectBox();
   }
 
   @ApiOperation({ summary: 'Chi tiết thiết bị' })
@@ -61,9 +66,24 @@ export class DeviceAdminController {
     return this.service.toggleStatus(data, user);
   }
 
+  @ApiOperation({ summary: 'Duyệt kích hoạt thiết bị' })
+  @DefPost('approve')
+  async approve(@Body() data: IdDto, @CurrentUser() user: UserDto) {
+    return this.service.approveDevice(data, user);
+  }
+
+  @ApiOperation({ summary: 'Xóa thiết bị' })
+  @DefPost('delete')
+  async delete(@Body() data: IdDto, @CurrentUser() user: UserDto) {
+    return this.service.delete(data, user);
+  }
+
   @ApiOperation({ summary: 'Gửi lệnh tới thiết bị' })
   @DefPost('send-command')
-  async sendCommand(@Body() data: SendCommandDto, @CurrentUser() user: UserDto) {
+  async sendCommand(
+    @Body() data: SendCommandDto,
+    @CurrentUser() user: UserDto,
+  ) {
     return await this.service.sendCommand(data, user);
   }
 

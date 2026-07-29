@@ -2,7 +2,7 @@ import { ApiProperty, PartialType } from '@nestjs/swagger';
 import {
   IsBoolean,
   IsDateString,
-  IsEnum,
+  IsIn,
   IsNotEmpty,
   IsOptional,
   IsString,
@@ -10,6 +10,8 @@ import {
   MaxLength,
 } from 'class-validator';
 import { ETargetTypeEnum } from '~/common/enums';
+
+
 
 export class CreateEmergencyBroadcastDto {
   @ApiProperty({ description: 'ID Media (hình ảnh hoặc video khẩn cấp)' })
@@ -19,10 +21,9 @@ export class CreateEmergencyBroadcastDto {
 
   @ApiProperty({
     description: 'Phạm vi phân phối khẩn cấp',
-    enum: ETargetTypeEnum,
   })
   @IsNotEmpty()
-  @IsEnum(ETargetTypeEnum)
+  @IsString()
   targetType: string;
 
   @ApiProperty({
@@ -67,11 +68,6 @@ export class CreateEmergencyBroadcastDto {
   @IsNotEmpty()
   @IsDateString()
   expiresAt: string;
-
-  @ApiProperty({ description: 'Trạng thái hoạt động', default: true })
-  @IsOptional()
-  @IsBoolean()
-  isActive?: boolean;
 }
 
 export class UpdateEmergencyBroadcastDto extends PartialType(

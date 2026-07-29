@@ -39,7 +39,7 @@ export class EmergencyBroadcastService {
     private readonly groupRepo: DeviceGroupRepository,
     private readonly commandRepo: DeviceCommandRepository,
     private readonly actionLogService: ActionLogService,
-  ) {}
+  ) { }
 
   private validateDateRange(startsAt: string, expiresAt: string): void {
     const start = new Date(startsAt);
@@ -151,12 +151,7 @@ export class EmergencyBroadcastService {
 
     if ([true, false].includes(data.where?.isActive)) {
       whereCon.isActive = data.where.isActive;
-    }
-
-    if ([true, false].includes(data.where?.isDeleted)) {
-      whereCon.isDeleted = data.where.isDeleted;
-    } else {
-      whereCon.isDeleted = false;
+      whereCon.isDeleted = !data.where.isActive;
     }
 
     const [list, total] = await this.repo.findAndCount({
@@ -177,7 +172,7 @@ export class EmergencyBroadcastService {
 
   async findById(user: UserDto, data: IdDto) {
     const item = await this.repo.findOne({
-      where: { id: data.id, companyId: user.companyId, isDeleted: false },
+      where: { id: data.id, companyId: user.companyId },
       relations: {
         media: true,
         device: true,
@@ -210,7 +205,7 @@ export class EmergencyBroadcastService {
     entity.message = dto.message ?? null;
     entity.startsAt = new Date(dto.startsAt);
     entity.expiresAt = new Date(dto.expiresAt);
-    entity.isActive = dto.isActive ?? true;
+    entity.isActive = true;
     entity.createdBy = user.id;
     entity.createdAt = new Date();
 
@@ -241,7 +236,7 @@ export class EmergencyBroadcastService {
 
   async update(user: UserDto, dto: UpdateEmergencyBroadcastDto) {
     const entity = await this.repo.findOne({
-      where: { id: dto.id, companyId: user.companyId, isDeleted: false },
+      where: { id: dto.id, companyId: user.companyId },
     });
     if (!entity) throw new NotFoundException('Không tìm thấy phát khẩn cấp');
 
@@ -275,7 +270,6 @@ export class EmergencyBroadcastService {
     entity.message = dto.message !== undefined ? dto.message : entity.message;
     entity.startsAt = new Date(startsAt);
     entity.expiresAt = new Date(expiresAt);
-    if (dto.isActive !== undefined) entity.isActive = dto.isActive;
 
     entity.updatedBy = user.id;
     entity.updatedAt = new Date();
@@ -307,18 +301,15 @@ export class EmergencyBroadcastService {
 
   async delete(user: UserDto, data: IdDto) {
     const entity = await this.repo.findOne({
-      where: { id: data.id, companyId: user.companyId, isDeleted: false },
+      where: { id: data.id, companyId: user.companyId },
     });
     if (!entity) throw new NotFoundException('Không tìm thấy phát khẩn cấp');
 
     const oldValue = instanceToPlain(entity);
-    entity.isDeleted = true;
-    entity.updatedBy = user.id;
-    entity.updatedAt = new Date();
+    
+    // Hard delete from database
+    await this.repo.delete(entity.id);
 
-    const saved = await this.repo.save(entity);
-
-    // Phát lệnh sync cho các thiết bị mục tiêu để gỡ bỏ khẩn cấp ngay lập tức
     const targetId = entity.deviceId || entity.branchId || entity.deviceGroupId;
     if (targetId) {
       await this.pushSyncCommandToTargets(entity.targetType, targetId);
@@ -330,9 +321,9 @@ export class EmergencyBroadcastService {
       actionType: EActionLogEnum.DELETE.code,
       createdByCode: user.id,
       createdByName: user.fullName || user.email,
-      createdNote: `Xóa phát khẩn cấp: ${entity.id}`,
+      createdNote: `Xóa phát khẩn cấp hoàn toàn: ${entity.id}`,
       oldValue,
-      newValue: instanceToPlain(saved),
+      newValue: null,
     });
 
     return { message: 'Xóa phát khẩn cấp thành công' };
@@ -340,12 +331,14 @@ export class EmergencyBroadcastService {
 
   async toggleStatus(user: UserDto, data: IdDto & { isActive: boolean }) {
     const entity = await this.repo.findOne({
-      where: { id: data.id, companyId: user.companyId, isDeleted: false },
+      where: { id: data.id, companyId: user.companyId },
     });
     if (!entity) throw new NotFoundException('Không tìm thấy phát khẩn cấp');
 
     const oldValue = instanceToPlain(entity);
+
     entity.isActive = data.isActive;
+    entity.isDeleted = !data.isActive;
     entity.updatedBy = user.id;
     entity.updatedAt = new Date();
 

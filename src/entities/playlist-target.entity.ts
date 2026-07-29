@@ -60,7 +60,7 @@ export class PlaylistTargetEntity extends BaseEntity {
   recurrenceInterval?: number;
 
   @ApiProperty({
-    description: 'Các thứ trong tuần áp dụng khi WEEKLY, VD "1,2,3,4,5"',
+    description: 'Các thứ trong tuần áp dụng khi WEEKLY, VD "T2,T3,T4,T5,T6,T7,CN"',
     required: false,
   })
   @Column({ type: 'varchar', length: 20, nullable: true })
@@ -80,29 +80,9 @@ export class PlaylistTargetEntity extends BaseEntity {
   @Column({ type: 'boolean', default: true, nullable: false })
   isActive: boolean;
 
-  @ApiProperty({ description: 'Loại sự kiện ', required: false })
-  @Column({ type: 'varchar', length: 50, nullable: true })
-  eventType?: string;
-
   @ApiProperty({ description: 'Tên sự kiện ', required: false })
   @Column({ type: 'varchar', length: 200, nullable: true })
   eventName?: string;
-
-  @ApiProperty({ description: 'Tỉ lệ chiếm sóng 0-100%', required: false })
-  @Column({ type: 'int', nullable: true })
-  airRatio?: number;
-
-  @ApiProperty({ description: 'Số lượt phát tối đa mỗi giờ', required: false })
-  @Column({ type: 'int', nullable: true })
-  maxPlaysPerHour?: number;
-
-  @ApiProperty({ description: 'Định vị địa lý (JSON)', required: false })
-  @Column({ type: 'jsonb', nullable: true })
-  geoLocation?: any;
-
-  @ApiProperty({ description: 'Tiêu chí bổ sung', required: false })
-  @Column({ type: 'varchar', length: 255, nullable: true })
-  criteria?: string;
 
   @ManyToOne(() => PlaylistEntity, (playlist) => playlist.playlistTargets, {
     onDelete: 'CASCADE',

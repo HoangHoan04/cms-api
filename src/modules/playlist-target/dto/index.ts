@@ -89,7 +89,7 @@ export class CreatePlaylistTargetDto {
   recurrenceInterval?: number;
 
   @ApiProperty({
-    description: 'Các thứ trong tuần khi WEEKLY, VD "1,2,3,4,5"',
+    description: 'Các thứ trong tuần khi WEEKLY, VD "T2,T3,T4,T5,T6,T7,CN"',
     required: false,
   })
   @IsOptional()
@@ -111,40 +111,11 @@ export class CreatePlaylistTargetDto {
   @Min(1)
   priority?: number;
 
-  @ApiProperty({ description: 'Loại sự kiện', required: false })
-  @IsOptional()
-  @IsString()
-  @MaxLength(50)
-  eventType?: string;
-
   @ApiProperty({ description: 'Tên sự kiện', required: false })
   @IsOptional()
   @IsString()
   @MaxLength(200)
   eventName?: string;
-
-  @ApiProperty({ description: 'Tỉ lệ chiếm sóng 0-100%', required: false })
-  @IsOptional()
-  @IsInt()
-  @Min(0)
-  @Max(100)
-  airRatio?: number;
-
-  @ApiProperty({ description: 'Số lượt phát tối đa mỗi giờ', required: false })
-  @IsOptional()
-  @IsInt()
-  @Min(1)
-  maxPlaysPerHour?: number;
-
-  @ApiProperty({ description: 'Định vị địa lý (JSON)', required: false })
-  @IsOptional()
-  geoLocation?: any;
-
-  @ApiProperty({ description: 'Tiêu chí bổ sung', required: false })
-  @IsOptional()
-  @IsString()
-  @MaxLength(255)
-  criteria?: string;
 }
 
 export class UpdatePlaylistTargetDto extends PartialType(

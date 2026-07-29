@@ -196,11 +196,6 @@ export class HeartbeatDto {
   @MaxLength(50)
   screenType?: string;
 
-  @ApiProperty({ description: 'Thiết bị di động', required: false })
-  @IsOptional()
-  @IsBoolean()
-  isMobile?: boolean;
-
   @ApiProperty({ description: 'ID tuỳ chỉnh', required: false })
   @IsOptional()
   @IsString()
@@ -416,38 +411,6 @@ export class UpdateDeviceDto {
   @IsBoolean()
   isSupported?: boolean;
 
-  @ApiProperty({ description: 'Máy chủ từ xa', required: false })
-  @IsOptional()
-  @IsString()
-  @MaxLength(255)
-  remoteServerUrl?: string;
-
-  @ApiProperty({ description: 'Chia sẻ', required: false })
-  @IsOptional()
-  @IsBoolean()
-  sharingEnabled?: boolean;
-
-  @ApiProperty({ description: 'Giới hạn băng thông (Mbps)', required: false })
-  @IsOptional()
-  @IsNumber()
-  bandwidthLimitMbps?: number;
-
-  @ApiProperty({ description: 'Giấy phép thương mại', required: false })
-  @IsOptional()
-  @IsString()
-  @MaxLength(255)
-  commercialLicenseKey?: string;
-
-  @ApiProperty({ description: 'Chuyển CMS', required: false })
-  @IsOptional()
-  @IsBoolean()
-  cmsTransferEnabled?: boolean;
-
-  @ApiProperty({ description: 'Thiết bị di động', required: false })
-  @IsOptional()
-  @IsBoolean()
-  isMobile?: boolean;
-
   @ApiProperty({ description: 'Ngoài trời', required: false })
   @IsOptional()
   @IsBoolean()
@@ -458,16 +421,6 @@ export class UpdateDeviceDto {
   @IsString()
   @MaxLength(100)
   customId?: string;
-
-  @ApiProperty({ description: 'Chi phí mỗi lượt phát', required: false })
-  @IsOptional()
-  @IsNumber()
-  costPerPlay?: number;
-
-  @ApiProperty({ description: 'Số lần hiển thị mỗi lượt phát', required: false })
-  @IsOptional()
-  @IsNumber()
-  displaysPerPlay?: number;
 
   @ApiProperty({ description: 'ID nhóm thiết bị', required: false })
   @IsOptional()

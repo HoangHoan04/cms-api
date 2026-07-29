@@ -157,30 +157,6 @@ export class DeviceEntity extends BaseEntity {
   @Column({ type: 'varchar', length: 50, nullable: true })
   timezone?: string;
 
-  @ApiProperty({ description: 'URL server điều khiển từ xa' })
-  @Column({ type: 'varchar', length: 255, nullable: true })
-  remoteServerUrl?: string;
-
-  @ApiProperty({ description: 'Cho phép chia sẻ thiết bị' })
-  @Column({ type: 'boolean', default: false })
-  sharingEnabled: boolean;
-
-  @ApiProperty({ description: 'Giới hạn băng thông (Mbps)' })
-  @Column({ type: 'int', nullable: true })
-  bandwidthLimitMbps?: number;
-
-  @ApiProperty({ description: 'Mã bản quyền thương mại' })
-  @Column({ type: 'varchar', length: 255, nullable: true })
-  commercialLicenseKey?: string;
-
-  @ApiProperty({ description: 'Cho phép đồng bộ dữ liệu với CMS' })
-  @Column({ type: 'boolean', default: false })
-  cmsTransferEnabled: boolean;
-
-  @ApiProperty({ description: 'Là thiết bị di động?' })
-  @Column({ type: 'boolean', default: false })
-  isMobile: boolean;
-
   @ApiProperty({ description: 'Là thiết bị ngoài trời?' })
   @Column({ type: 'boolean', default: false })
   isOutdoor: boolean;
@@ -188,14 +164,6 @@ export class DeviceEntity extends BaseEntity {
   @ApiProperty({ description: 'Mã số nhận diện thiết bị (do người dùng đặt)' })
   @Column({ type: 'varchar', length: 100, nullable: true })
   customId?: string;
-
-  @ApiProperty({ description: 'Chi phí phát mỗi lần (USD)' })
-  @Column({ type: 'decimal', precision: 12, scale: 4, nullable: true })
-  costPerPlay?: number;
-
-  @ApiProperty({ description: 'Số màn hình phát cùng lúc' })
-  @Column({ type: 'int', nullable: true })
-  displaysPerPlay?: number;
 
   @ApiProperty({ description: 'Phiên bản hệ điều hành' })
   @Column({ type: 'varchar', length: 50, nullable: true })

@@ -31,7 +31,7 @@ export class DevicePlayerController {
   }
 
   @ApiOperation({ summary: 'Player poll trạng thái pairing' })
-  @DefGet('pairing/:code/status')
+  @DefGet('pairing/status/:code')
   async getPairingStatus(@Param('code') code: string) {
     return await this.service.getPairingStatus(code);
   }
@@ -45,7 +45,7 @@ export class DevicePlayerController {
   @ApiOperation({ summary: 'Gửi heartbeat' })
   @ApiBearerAuth()
   @UseGuards(DeviceAuthGuard)
-  @DefPost(':deviceId/heartbeat')
+  @DefPost('heartbeat/:deviceId')
   async heartbeat(
     @Param('deviceId') deviceId: string,
     @Body() data: HeartbeatDto,
@@ -63,7 +63,7 @@ export class DevicePlayerController {
   @ApiOperation({ summary: 'Lấy danh sách lệnh PENDING' })
   @ApiBearerAuth()
   @UseGuards(DeviceAuthGuard)
-  @DefGet(':deviceId/commands')
+  @DefGet('commands/:deviceId')
   async pollCommands(@CurrentDevice() device: DeviceEntity) {
     return await this.service.pollCommands(device);
   }
@@ -71,7 +71,7 @@ export class DevicePlayerController {
   @ApiOperation({ summary: 'Xác nhận thực thi lệnh' })
   @ApiBearerAuth()
   @UseGuards(DeviceAuthGuard)
-  @DefPost('commands/:commandId/ack')
+  @DefPost('commands/ack/:commandId')
   async ackCommand(
     @Param('commandId') commandId: string,
     @Body() data: AckCommandDto,
@@ -82,7 +82,7 @@ export class DevicePlayerController {
   @ApiOperation({ summary: 'Resolve nội dung hiện tại' })
   @ApiBearerAuth()
   @UseGuards(DeviceAuthGuard)
-  @DefGet(':deviceId/resolve-content')
+  @DefGet('resolve-content/:deviceId')
   async resolveContent(@CurrentDevice() device: DeviceEntity) {
     return await this.service.resolveContent(device);
   }

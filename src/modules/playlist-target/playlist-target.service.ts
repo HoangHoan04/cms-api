@@ -3,6 +3,7 @@ import {
   Injectable,
   NotFoundException,
 } from '@nestjs/common';
+import { Not } from 'typeorm';
 import { instanceToPlain } from 'class-transformer';
 import { v4 as uuidv4 } from 'uuid';
 import {
@@ -39,7 +40,7 @@ export class PlaylistTargetService {
     private readonly branchRepo: BranchRepository,
     private readonly deviceGroupRepo: DeviceGroupRepository,
     private readonly actionLogService: ActionLogService,
-  ) {}
+  ) { }
 
   private validateDateRange(startDate: string, endDate: string): void {
     const start = new Date(startDate);
@@ -169,13 +170,7 @@ export class PlaylistTargetService {
     if (dto.recurrenceEndDate !== undefined)
       target.recurrenceEndDate = new Date(dto.recurrenceEndDate);
     if (dto.priority !== undefined) target.priority = dto.priority;
-    if (dto.eventType !== undefined) target.eventType = dto.eventType;
     if (dto.eventName !== undefined) target.eventName = dto.eventName;
-    if (dto.airRatio !== undefined) target.airRatio = dto.airRatio;
-    if (dto.maxPlaysPerHour !== undefined)
-      target.maxPlaysPerHour = dto.maxPlaysPerHour;
-    if (dto.geoLocation !== undefined) target.geoLocation = dto.geoLocation;
-    if (dto.criteria !== undefined) target.criteria = dto.criteria;
   }
 
   private async validateTimeSlot(timeSlotId?: string): Promise<void> {
@@ -202,6 +197,32 @@ export class PlaylistTargetService {
     this.assignTargetFields(target, dto);
     target.createdBy = user.id;
     target.createdAt = new Date();
+
+    // Shift priorities if there's a conflict
+    const whereClause: any = {
+      playlistId: dto.playlistId,
+      targetType: target.targetType,
+    };
+    if (target.targetType === ETargetTypeEnum.DEVICE.code) {
+      whereClause.deviceId = target.deviceId;
+    } else if (target.targetType === ETargetTypeEnum.BRANCH.code) {
+      whereClause.branchId = target.branchId;
+    } else if (target.targetType === ETargetTypeEnum.DEVICE_GROUP.code) {
+      whereClause.deviceGroupId = target.deviceGroupId;
+    }
+
+    const existingTargets = await this.targetRepo.find({
+      where: whereClause,
+      order: { priority: 'ASC' },
+    });
+    let currentPriority = target.priority;
+    for (const t of existingTargets) {
+      if (t.priority === currentPriority) {
+        t.priority = currentPriority + 1;
+        await this.targetRepo.save(t);
+        currentPriority++;
+      }
+    }
 
     const saved = await this.targetRepo.save(target);
 
@@ -249,6 +270,35 @@ export class PlaylistTargetService {
     this.assignTargetFields(target, dto);
     target.updatedBy = user.id;
     target.updatedAt = new Date();
+
+    // Shift priorities if there's a conflict
+    if (dto.priority !== undefined) {
+      const whereClause: any = {
+        playlistId: target.playlistId,
+        targetType: target.targetType,
+        id: Not(target.id),
+      };
+      if (target.targetType === ETargetTypeEnum.DEVICE.code) {
+        whereClause.deviceId = target.deviceId;
+      } else if (target.targetType === ETargetTypeEnum.BRANCH.code) {
+        whereClause.branchId = target.branchId;
+      } else if (target.targetType === ETargetTypeEnum.DEVICE_GROUP.code) {
+        whereClause.deviceGroupId = target.deviceGroupId;
+      }
+
+      const existingTargets = await this.targetRepo.find({
+        where: whereClause,
+        order: { priority: 'ASC' },
+      });
+      let currentPriority = target.priority;
+      for (const t of existingTargets) {
+        if (t.priority === currentPriority) {
+          t.priority = currentPriority + 1;
+          await this.targetRepo.save(t);
+          currentPriority++;
+        }
+      }
+    }
 
     const saved = await this.targetRepo.save(target);
 
