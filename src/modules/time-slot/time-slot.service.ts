@@ -21,17 +21,15 @@ export class TimeSlotService {
   ) {}
 
   private validateTimeRange(startTime: string, endTime: string): void {
-    const start = new Date(startTime);
-    const end = new Date(endTime);
-    if (Number.isNaN(start.getTime()) || Number.isNaN(end.getTime())) {
-      throw new BadRequestException(
-        'Thời gian bắt đầu hoặc thời gian kết thúc không hợp lệ',
-      );
+    if (!startTime || !endTime) {
+      throw new BadRequestException('startTime và endTime không được để trống');
     }
-    if (start >= end) {
-      throw new BadRequestException(
-        'Thời gian bắt đầu phải trước thời gian kết thúc',
-      );
+    const timeReg = /^([0-1]?[0-9]|2[0-3]):[0-5][0-9](:[0-5][0-9])?$/;
+    if (!timeReg.test(startTime) || !timeReg.test(endTime)) {
+      throw new BadRequestException('Thời gian bắt đầu hoặc kết thúc không đúng định dạng HH:mm:ss');
+    }
+    if (startTime >= endTime) {
+      throw new BadRequestException('Thời gian bắt đầu phải trước thời gian kết thúc');
     }
   }
 

@@ -220,7 +220,6 @@ export class DeviceService {
     const editableFields: (keyof UpdateDeviceDto)[] = [
       'name',
       'description',
-      'screenLabel',
       'screenType',
       'orientation',
       'timezone',
@@ -326,10 +325,7 @@ export class DeviceService {
     device: DeviceEntity,
     latestScreenshot?: RemoteScreenshotEntity | null,
   ) {
-    const ramEmptyPercent =
-      device.ramUsagePercent != null
-        ? Math.max(0, 100 - Number(device.ramUsagePercent))
-        : null;
+    const ramEmptyPercent = null;
 
     return {
       ...instanceToPlain(device),
@@ -623,7 +619,6 @@ export class DeviceService {
       'ipAddress',
       'screenResolution',
       'osType',
-      'screenName',
       'macAddress',
       'language',
       'latitude',
@@ -649,6 +644,11 @@ export class DeviceService {
       if (dto[field] !== undefined && dto[field] !== null) {
         updatePayload[field] = dto[field];
       }
+    }
+
+    // Nếu tên thiết bị hiện tại là do hệ thống tạo (hoặc trống), và player có gửi tên màn hình lên
+    if (dto.screenName && (!device.name || device.name === device.deviceCode)) {
+      updatePayload.name = dto.screenName;
     }
 
     if (dto.ramUsage != null) updatePayload.ramUsagePercent = dto.ramUsage;

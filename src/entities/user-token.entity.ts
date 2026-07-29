@@ -9,16 +9,16 @@ export class UserTokenEntity extends BaseEntity {
   @Column({ type: 'uuid', nullable: false })
   userId: string;
 
-  @ApiProperty({ description: 'Access token đăng nhập (JWT)', required: false })
+  @ApiProperty({ description: 'Hash của Access token đăng nhập', required: false })
   @Column({ type: 'text', nullable: true })
-  accessToken?: string;
+  accessTokenHash?: string;
 
   @ApiProperty({
-    description: 'Refresh token dùng để cấp lại access token',
+    description: 'Hash của Refresh token dùng để cấp lại access token',
     required: false,
   })
   @Column({ type: 'text', nullable: true })
-  refreshToken?: string;
+  refreshTokenHash?: string;
 
   @ApiProperty({
     description: 'Địa chỉ IP tại thời điểm đăng nhập',

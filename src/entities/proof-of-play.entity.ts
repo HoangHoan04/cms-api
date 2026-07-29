@@ -1,10 +1,11 @@
 import { ApiProperty } from '@nestjs/swagger';
-import { Column, Entity, JoinColumn, ManyToOne } from 'typeorm';
+import { Column, Entity, Index, JoinColumn, ManyToOne } from 'typeorm';
 import { EPopStatusEnum } from '~/common/enums';
 import { DeviceEntity, MediaEntity, PlaylistEntity } from '.';
 import { BaseEntity } from './base.entity';
 
 @Entity('proof_of_plays')
+@Index('IDX_ProofOfPlay_Device_Played', ['deviceId', 'playedAt'])
 export class ProofOfPlayEntity extends BaseEntity {
   @ApiProperty({ description: 'ID thiết bị đã phát nội dung' })
   @Column({ type: 'uuid', nullable: false })
