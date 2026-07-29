@@ -41,6 +41,8 @@ import { UserController } from '../user/user.controller';
 import { UserModule } from '../user/user.module';
 import { EmergencyBroadcastController } from '../emergency-broadcast/emergency-broadcast.controller';
 import { EmergencyBroadcastModule } from '../emergency-broadcast/emergency-broadcast.module';
+import { ProofOfPlayController } from '../proof-of-play/proof-of-play.controller';
+import { ProofOfPlayModule } from '../proof-of-play/proof-of-play.module';
 
 @ChildModule({
   prefix: PREFIX_MODULE.admin,
@@ -65,6 +67,7 @@ import { EmergencyBroadcastModule } from '../emergency-broadcast/emergency-broad
     PlaylistItemAdminController,
     PlaylistTargetAdminController,
     EmergencyBroadcastController,
+    ProofOfPlayController,
   ],
   imports: [
     AuthModule,
@@ -87,6 +90,7 @@ import { EmergencyBroadcastModule } from '../emergency-broadcast/emergency-broad
     PlaylistItemModule,
     PlaylistTargetModule,
     EmergencyBroadcastModule,
+    ProofOfPlayModule,
   ],
   exports: [],
 })

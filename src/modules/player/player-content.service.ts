@@ -105,7 +105,7 @@ export class PlayerContentService {
       )
       .sort(
         (a, b) =>
-          b.priority - a.priority ||
+          a.priority - b.priority ||
           a.createdAt.getTime() - b.createdAt.getTime(),
       )[0];
 

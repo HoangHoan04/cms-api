@@ -1,15 +1,8 @@
-import { Body, Param, UseGuards } from '@nestjs/common';
+import { Body, UseGuards } from '@nestjs/common';
 import { ApiOperation, ApiTags } from '@nestjs/swagger';
 import { JwtAuthGuard } from '~/common/guards';
 import { PermissionGuard } from '~/common/guards/permission';
-import {
-  CurrentUser,
-  DefController,
-  DefGet,
-  DefPatch,
-  DefPost,
-  DefPut,
-} from '~/core/decorator';
+import { CurrentUser, DefController, DefPost } from '~/core/decorator';
 import { IdDto, PaginationDto, UserDto } from '~/dto';
 import {
   PermissionRoleUpdateDto,
@@ -55,42 +48,42 @@ export class RoleController {
     return await this.service.pagination(body);
   }
 
-  @DefGet('select-box')
+  @DefPost('select-box')
   async selectBox() {
     return await this.service.selectBox();
   }
 
-  @DefGet('load-role-node/:id')
+  @DefPost('load-role-node')
   @ApiOperation({ summary: 'Lấy danh sách quyền theo 1 vai trò' })
-  async loadRoleTreeNode(@Param('id') id: string) {
-    return await this.service.loadRoleTreeNode(id);
+  async loadRoleTreeNode(@Body() body: { id: string }) {
+    return await this.service.loadRoleTreeNode(body.id);
   }
 
-  @DefGet('load-role-employee/:id')
+  @DefPost('load-role-employee')
   @ApiOperation({ summary: 'Lấy danh sách quyền theo 1 nhân viên' })
-  async loadRoleTreeNodeByEmployee(@Param('id') id: string) {
-    return await this.service.loadRoleTreeNodeByEmployee(id);
+  async loadRoleTreeNodeByEmployee(@Body() body: { id: string }) {
+    return await this.service.loadRoleTreeNodeByEmployee(body.id);
   }
 
-  @DefGet('load-employee-by-role/:id')
+  @DefPost('load-employee-by-role')
   @ApiOperation({ summary: 'Lấy danh sách nhân viên theo vai trò' })
-  async loadDataEmployeeByRole(@Param('id') id: string) {
-    return await this.service.loadDataEmployeeByRole(id);
+  async loadDataEmployeeByRole(@Body() body: { id: string }) {
+    return await this.service.loadDataEmployeeByRole(body.id);
   }
 
-  @DefGet('load-employee-not-in-role/:id')
+  @DefPost('load-employee-not-in-role')
   @ApiOperation({ summary: 'Lấy danh sách nhân viên không trong vai trò' })
-  async loadDataEmployeeNotInRole(@Param('id') id: string) {
-    return await this.service.loadDataEmployeeNotInRole(id);
+  async loadDataEmployeeNotInRole(@Body() body: { id: string }) {
+    return await this.service.loadDataEmployeeNotInRole(body.id);
   }
 
-  @DefPatch('update')
+  @DefPost('update')
   @ApiOperation({ summary: 'Cập nhật ' })
   async update(@Body() data: RoleUpdateDto, @CurrentUser() user: UserDto) {
     return await this.service.update(data, user);
   }
 
-  @DefPatch('update-permission')
+  @DefPost('update-permission')
   @ApiOperation({ summary: 'Cập nhật phân quyền' })
   async updatePermission(
     @Body() data: PermissionRoleUpdateDto,
@@ -99,9 +92,9 @@ export class RoleController {
     return await this.service.updatePermissionRole(user, data);
   }
 
-  @DefPut('active')
+  @DefPost('toggle-status')
   @ApiOperation({ summary: 'Ngưng hoạt động / hoạt động lại' })
-  async active(@Body() data: IdDto, @CurrentUser() user: UserDto) {
+  async toggleStatus(@Body() data: IdDto, @CurrentUser() user: UserDto) {
     return await this.service.toggleStatus(data, user);
   }
 
@@ -114,9 +107,9 @@ export class RoleController {
     return await this.service.importData(user, createTablePriceDto);
   }
 
-  @DefGet(':id')
+  @DefPost('find-by-id')
   @ApiOperation({ summary: 'Lấy thông tin theo ID' })
-  async findById(@Param('id') id: string) {
-    return await this.service.findById({ id });
+  async findById(@Body() body: { id: string }) {
+    return await this.service.findById({ id: body.id });
   }
 }

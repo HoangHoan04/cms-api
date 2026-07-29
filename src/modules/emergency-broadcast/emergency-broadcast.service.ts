@@ -4,7 +4,7 @@ import {
   NotFoundException,
 } from '@nestjs/common';
 import { instanceToPlain } from 'class-transformer';
-import { FindOptionsWhere, ILike, In } from 'typeorm';
+import { FindOptionsWhere, ILike } from 'typeorm';
 import { v4 as uuidv4 } from 'uuid';
 import {
   EActionLogEnum,
@@ -39,7 +39,7 @@ export class EmergencyBroadcastService {
     private readonly groupRepo: DeviceGroupRepository,
     private readonly commandRepo: DeviceCommandRepository,
     private readonly actionLogService: ActionLogService,
-  ) { }
+  ) {}
 
   private validateDateRange(startsAt: string, expiresAt: string): void {
     const start = new Date(startsAt);
@@ -188,7 +188,6 @@ export class EmergencyBroadcastService {
     this.validateDateRange(dto.startsAt, dto.expiresAt);
     await this.validateTargetRef(dto);
 
-    // Validate media exists
     const media = await this.mediaRepo.findOne({
       where: { id: dto.mediaId, companyId: user.companyId, isDeleted: false },
     });
@@ -211,10 +210,8 @@ export class EmergencyBroadcastService {
 
     const saved = await this.repo.save(entity);
 
-    // Nếu khẩn cấp được kích hoạt và nằm trong khoảng thời gian hiệu lực, đẩy lệnh đồng bộ ngay lập tức
     if (saved.isActive) {
-      const targetId =
-        saved.deviceId || saved.branchId || saved.deviceGroupId;
+      const targetId = saved.deviceId || saved.branchId || saved.deviceGroupId;
       if (targetId) {
         await this.pushSyncCommandToTargets(saved.targetType, targetId);
       }
@@ -263,10 +260,14 @@ export class EmergencyBroadcastService {
     const oldValue = instanceToPlain(entity);
 
     entity.targetType = merged.targetType;
-    entity.deviceId = dto.deviceId !== undefined ? dto.deviceId : entity.deviceId;
-    entity.branchId = dto.branchId !== undefined ? dto.branchId : entity.branchId;
+    entity.deviceId =
+      dto.deviceId !== undefined ? dto.deviceId : entity.deviceId;
+    entity.branchId =
+      dto.branchId !== undefined ? dto.branchId : entity.branchId;
     entity.deviceGroupId =
-      dto.deviceGroupId !== undefined ? dto.deviceGroupId : entity.deviceGroupId;
+      dto.deviceGroupId !== undefined
+        ? dto.deviceGroupId
+        : entity.deviceGroupId;
     entity.message = dto.message !== undefined ? dto.message : entity.message;
     entity.startsAt = new Date(startsAt);
     entity.expiresAt = new Date(expiresAt);
@@ -276,10 +277,8 @@ export class EmergencyBroadcastService {
 
     const saved = await this.repo.save(entity);
 
-    // Phát lệnh sync nếu khẩn cấp đang kích hoạt
     if (saved.isActive) {
-      const targetId =
-        saved.deviceId || saved.branchId || saved.deviceGroupId;
+      const targetId = saved.deviceId || saved.branchId || saved.deviceGroupId;
       if (targetId) {
         await this.pushSyncCommandToTargets(saved.targetType, targetId);
       }
@@ -306,8 +305,7 @@ export class EmergencyBroadcastService {
     if (!entity) throw new NotFoundException('Không tìm thấy phát khẩn cấp');
 
     const oldValue = instanceToPlain(entity);
-    
-    // Hard delete from database
+
     await this.repo.delete(entity.id);
 
     const targetId = entity.deviceId || entity.branchId || entity.deviceGroupId;
