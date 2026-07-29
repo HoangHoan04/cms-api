@@ -9,11 +9,11 @@ export class TimeSlotEntity extends BaseEntity {
   name: string;
 
   @ApiProperty({ description: 'Thời gian bắt đầu (HH:mm:ss)' })
-  @Column({ type: 'timestamptz', nullable: false })
+  @Column({ type: 'time', nullable: false })
   startTime: string;
 
   @ApiProperty({ description: 'Thời gian kết thúc (HH:mm:ss)' })
-  @Column({ type: 'timestamptz', nullable: false })
+  @Column({ type: 'time', nullable: false })
   endTime: string;
 
   @ApiProperty({ description: 'Mô tả khung giờ phát', required: false })

@@ -4,6 +4,7 @@ import { v4 as uuidv4 } from 'uuid';
 import { configEnv } from '~/config/env';
 import { PaginationDto } from '~/dto';
 import { UserRepository, UserTokenRepository } from '~/repositories';
+import SecurityHelper from '~/core/helpers/security.helper';
 import { AdminLoginDto, UpdatePasswordDto } from '../dto';
 
 const {
@@ -60,10 +61,13 @@ export class AuthAdminService {
       expiresIn: JWT_REFRESH_TOKEN_EXPIRY as any,
     });
 
+    const accessTokenHash = await SecurityHelper.hash(accessToken);
+    const refreshTokenHash = await SecurityHelper.hash(refreshToken);
+
     const userToken = this.userTokenRepository.create({
       userId: user.id,
-      accessToken,
-      refreshToken,
+      accessTokenHash,
+      refreshTokenHash,
       ipAddress,
       clientType: this.getOsByUserAgent(userAgent) || 'Unknown',
       tokenId,
@@ -114,11 +118,27 @@ export class AuthAdminService {
         throw new BadRequestException('Không thể làm mới token');
       }
 
-      const activeToken = await this.userTokenRepository.findOne({
-        where: { refreshToken: body.refreshToken, isDeleted: false },
+      // Lấy toàn bộ token hoạt động của user
+      const activeTokens = await this.userTokenRepository.find({
+        where: { userId: user.id, isDeleted: false },
       });
 
-      if (!activeToken) {
+      // So sánh bcrypt vì trong DB lưu dạng hash
+      let matchedToken = null;
+      for (const tokenEntity of activeTokens) {
+        if (tokenEntity.refreshTokenHash) {
+          const isMatch = await SecurityHelper.compare(
+            body.refreshToken,
+            tokenEntity.refreshTokenHash,
+          );
+          if (isMatch) {
+            matchedToken = tokenEntity;
+            break;
+          }
+        }
+      }
+
+      if (!matchedToken) {
         throw new BadRequestException('Token không hợp lệ hoặc đã hết hạn');
       }
 
@@ -139,9 +159,10 @@ export class AuthAdminService {
         expiresIn: JWT_REFRESH_TOKEN_EXPIRY as any,
       });
 
-      activeToken.accessToken = accessToken;
-      activeToken.refreshToken = newRefreshToken;
-      await this.userTokenRepository.save(activeToken);
+      matchedToken.accessTokenHash = await SecurityHelper.hash(accessToken);
+      matchedToken.refreshTokenHash = await SecurityHelper.hash(newRefreshToken);
+      await this.userTokenRepository.save(matchedToken);
+
 
       return {
         accessToken,

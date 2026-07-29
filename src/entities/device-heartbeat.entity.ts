@@ -1,9 +1,10 @@
 import { ApiProperty } from '@nestjs/swagger';
-import { Column, Entity, JoinColumn, ManyToOne } from 'typeorm';
+import { Column, Entity, Index, JoinColumn, ManyToOne } from 'typeorm';
 import { BaseEntity } from './base.entity';
 import { DeviceEntity } from './device.entity';
 
 @Entity('device_heartbeats')
+@Index('IDX_DeviceHeartbeat_Device_Created', ['deviceId', 'createdAt'])
 export class DeviceHeartbeatEntity extends BaseEntity {
   @ApiProperty({ description: 'ID thiết bị gửi heartbeat' })
   @Column({ type: 'uuid', nullable: false, name: 'deviceId' })

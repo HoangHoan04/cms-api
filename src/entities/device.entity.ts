@@ -87,10 +87,6 @@ export class DeviceEntity extends BaseEntity {
   @Column({ type: 'timestamptz', nullable: true })
   activatedAt?: Date;
 
-  @ApiProperty({ description: 'Tên màn hình thực tế từ Player' })
-  @Column({ type: 'varchar', length: 100, nullable: true })
-  screenName?: string;
-
   @ApiProperty({ description: 'Loại màn hình' })
   @Column({ type: 'varchar', length: 50, nullable: true })
   screenType?: string;
@@ -98,38 +94,6 @@ export class DeviceEntity extends BaseEntity {
   @ApiProperty({ description: 'Mô tả thiết bị' })
   @Column({ type: 'text', nullable: true })
   description?: string;
-
-  @ApiProperty({ description: 'Địa chỉ MAC phần cứng' })
-  @Column({ type: 'varchar', length: 50, nullable: true })
-  macAddress?: string;
-
-  @ApiProperty({ description: 'Ngôn ngữ hiển thị' })
-  @Column({ type: 'varchar', length: 20, nullable: true })
-  language?: string;
-
-  @ApiProperty({ description: 'Vị trí địa lý (vĩ độ - latitude)' })
-  @Column({ type: 'decimal', precision: 10, scale: 7, nullable: true })
-  latitude?: number;
-
-  @ApiProperty({ description: 'Vị trí địa lý (kinh độ - longitude)' })
-  @Column({ type: 'decimal', precision: 10, scale: 7, nullable: true })
-  longitude?: number;
-
-  @ApiProperty({ description: 'Tổng dung lượng lưu trữ (MB)' })
-  @Column({ type: 'int', nullable: true })
-  storageTotalMb?: number;
-
-  @ApiProperty({ description: 'Dung lượng lưu trữ còn trống (MB)' })
-  @Column({ type: 'int', nullable: true })
-  storageFreeMb?: number;
-
-  @ApiProperty({ description: 'Phần trăm sử dụng RAM' })
-  @Column({ type: 'decimal', precision: 5, scale: 2, nullable: true })
-  ramUsagePercent?: number;
-
-  @ApiProperty({ description: 'Nhãn màn hình' })
-  @Column({ type: 'varchar', length: 100, nullable: true })
-  screenLabel?: string;
 
   @ApiProperty({
     description: 'Bật chế độ xen kẽ nội dung mặc định (default interleave)',

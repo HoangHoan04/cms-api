@@ -21,6 +21,10 @@ export class DeviceJwtStrategy extends PassportStrategy(
   }
 
   async validate(payload: any) {
+    if (payload?.type && payload.type !== 'access') {
+      throw new UnauthorizedException('Token không hợp lệ (sai loại)');
+    }
+
     const device = await this.deviceRepository.findOne({
       where: { id: payload.deviceId, isDeleted: false },
       relations: { branch: true },
@@ -29,7 +33,9 @@ export class DeviceJwtStrategy extends PassportStrategy(
       throw new UnauthorizedException('Không tìm thấy thiết bị hoặc đã bị xóa');
     }
     if (device.status === EDeviceStatusEnum.PENDING_ACTIVATION.code) {
-      throw new UnauthorizedException('Thiết bị đang chờ duyệt kích hoạt');
+      throw new UnauthorizedException(
+        'Thiết bị chưa được kích hoạt — vui lòng liên hệ quản trị viên để phê duyệt',
+      );
     }
     return device;
   }

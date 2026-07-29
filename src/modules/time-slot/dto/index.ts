@@ -15,14 +15,14 @@ export class CreateTimeSlotDto {
   @MaxLength(200)
   name: string;
 
-  @ApiProperty({ description: 'Thời gian bắt đầu (ISO 8601)' })
+  @ApiProperty({ description: 'Thời gian bắt đầu (HH:mm:ss)', example: '08:00:00' })
   @IsNotEmpty()
-  @IsDateString()
+  @IsString()
   startTime: string;
 
-  @ApiProperty({ description: 'Thời gian kết thúc (ISO 8601)' })
+  @ApiProperty({ description: 'Thời gian kết thúc (HH:mm:ss)', example: '17:00:00' })
   @IsNotEmpty()
-  @IsDateString()
+  @IsString()
   endTime: string;
 
   @ApiProperty({ description: 'Mô tả', required: false })

@@ -1,5 +1,5 @@
 import { ApiProperty } from '@nestjs/swagger';
-import { Column, Entity, JoinColumn, ManyToOne } from 'typeorm';
+import { Column, Entity, Index, JoinColumn, ManyToOne } from 'typeorm';
 import { ERecurrenceTypeEnum, ETargetTypeEnum } from '~/common/enums';
 import {
   BranchEntity,
@@ -9,7 +9,10 @@ import {
   TimeSlotEntity,
 } from '.';
 import { BaseEntity } from './base.entity';
+
 @Entity('playlist_targets')
+@Index('IDX_PlaylistTarget_Device', ['deviceId', 'startDate', 'endDate'])
+@Index('IDX_PlaylistTarget_Branch', ['branchId', 'startDate', 'endDate'])
 export class PlaylistTargetEntity extends BaseEntity {
   @ApiProperty({ description: 'ID playlist' })
   @Column({ type: 'uuid', nullable: false })

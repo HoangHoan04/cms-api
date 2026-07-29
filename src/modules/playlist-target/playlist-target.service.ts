@@ -198,7 +198,6 @@ export class PlaylistTargetService {
     target.createdBy = user.id;
     target.createdAt = new Date();
 
-    // Shift priorities if there's a conflict
     const whereClause: any = {
       playlistId: dto.playlistId,
       targetType: target.targetType,
@@ -271,7 +270,6 @@ export class PlaylistTargetService {
     target.updatedBy = user.id;
     target.updatedAt = new Date();
 
-    // Shift priorities if there's a conflict
     if (dto.priority !== undefined) {
       const whereClause: any = {
         playlistId: target.playlistId,

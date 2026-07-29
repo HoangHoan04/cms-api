@@ -358,12 +358,6 @@ export class UpdateDeviceDto {
   @IsString()
   description?: string;
 
-  @ApiProperty({ description: 'Nhãn màn hình', required: false })
-  @IsOptional()
-  @IsString()
-  @MaxLength(100)
-  screenLabel?: string;
-
   @ApiProperty({ description: 'Loại màn hình', required: false })
   @IsOptional()
   @IsString()
