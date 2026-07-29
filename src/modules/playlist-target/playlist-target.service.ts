@@ -199,7 +199,6 @@ export class PlaylistTargetService {
     target.createdAt = new Date();
 
     const whereClause: any = {
-      playlistId: dto.playlistId,
       targetType: target.targetType,
     };
     if (target.targetType === ETargetTypeEnum.DEVICE.code) {
@@ -272,7 +271,6 @@ export class PlaylistTargetService {
 
     if (dto.priority !== undefined) {
       const whereClause: any = {
-        playlistId: target.playlistId,
         targetType: target.targetType,
         id: Not(target.id),
       };
@@ -356,17 +354,29 @@ export class PlaylistTargetService {
   }
 
   async listByPlaylist(user: UserDto, dto: ListPlaylistTargetDto) {
-    await this.validateApprovedPlaylist(dto.playlistId, user.companyId);
+    const whereClause: any = {};
+    if (dto.playlistId) {
+      await this.validateApprovedPlaylist(dto.playlistId, user.companyId);
+      whereClause.playlistId = dto.playlistId;
+    }
+    if (dto.deviceId) whereClause.deviceId = dto.deviceId;
+    if (dto.branchId) whereClause.branchId = dto.branchId;
+    if (dto.deviceGroupId) whereClause.deviceGroupId = dto.deviceGroupId;
+
+    if (Object.keys(whereClause).length === 0) {
+      throw new BadRequestException('Phải truyền ít nhất một điều kiện tìm kiếm');
+    }
 
     const list = await this.targetRepo.find({
-      where: { playlistId: dto.playlistId },
+      where: whereClause,
       relations: {
+        playlist: true,
         timeSlot: true,
         device: true,
         branch: true,
         deviceGroup: true,
       },
-      order: { priority: 'DESC', createdAt: 'ASC' },
+      order: { priority: 'ASC', createdAt: 'ASC' },
     });
 
     return { message: 'Thành công', data: list };

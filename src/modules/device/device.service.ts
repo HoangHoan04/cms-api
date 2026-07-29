@@ -14,6 +14,7 @@ import {
   EPairingStatusEnum,
   EPopStatusEnum,
   ESyncStatusEnum,
+  ETargetTypeEnum,
 } from '~/common/enums';
 import {
   getDeviceTimezone,
@@ -646,7 +647,6 @@ export class DeviceService {
       }
     }
 
-    // Nếu tên thiết bị hiện tại là do hệ thống tạo (hoặc trống), và player có gửi tên màn hình lên
     if (dto.screenName && (!device.name || device.name === device.deviceCode)) {
       updatePayload.name = dto.screenName;
     }
@@ -785,7 +785,7 @@ export class DeviceService {
 
     validTargets.sort(
       (a, b) =>
-        b.priority - a.priority ||
+        a.priority - b.priority ||
         a.createdAt.getTime() - b.createdAt.getTime(),
     );
 
@@ -794,10 +794,31 @@ export class DeviceService {
       return { message: 'Thành công', data: { type: 'NONE' } };
     }
 
-    return this.buildPlaylistResponse(device, playlist);
+    const sortedTargets = [...targets].sort(
+      (a, b) =>
+        a.priority - b.priority ||
+        a.createdAt.getTime() - b.createdAt.getTime(),
+    );
+
+    const queue = sortedTargets.map((t) => ({
+      id: t.id,
+      playlistId: t.playlistId,
+      playlistName: t.playlist?.name || 'Không tên',
+      priority: t.priority,
+      timeSlotName: t.timeSlot?.name || 'Cả ngày',
+      isActive: validTargets.some((vt) => vt.id === t.id),
+      startDate: t.startDate,
+      endDate: t.endDate,
+    }));
+
+    return this.buildPlaylistResponse(device, playlist, queue);
   }
 
-  private buildPlaylistResponse(device: DeviceEntity, playlist: any) {
+  private buildPlaylistResponse(
+    device: DeviceEntity,
+    playlist: any,
+    queue?: any[],
+  ) {
     const items = (playlist.playlistItems || [])
       .filter(
         (item: any) => !item.isDeleted && item.media && !item.media.isDeleted,
@@ -837,6 +858,7 @@ export class DeviceService {
           approvalStatus: playlist.approvalStatus,
           items,
         },
+        queue: queue || [],
       },
     };
   }
@@ -972,5 +994,136 @@ export class DeviceService {
       d: 24 * 60 * 60 * 1000,
     };
     return value * (multipliers[unit] || multipliers.d);
+  }
+
+  async movePlaylistTarget(
+    device: DeviceEntity,
+    targetId: string,
+    action: 'up' | 'down' | 'top' | 'bottom',
+  ) {
+    const target = await this.playlistTargetRepo.findOne({
+      where: { id: targetId },
+    });
+    if (!target) throw new NotFoundException('Không tìm thấy lịch phát');
+    if (
+      target.deviceId !== device.id &&
+      target.branchId !== device.branchId &&
+      target.deviceGroupId !== device.groupId
+    ) {
+      throw new BadRequestException(
+        'Lịch phát này không thuộc quyền quản lý của thiết bị',
+      );
+    }
+
+    const whereClause: any = { targetType: target.targetType };
+    if (target.targetType === ETargetTypeEnum.DEVICE.code)
+      whereClause.deviceId = target.deviceId;
+    else if (target.targetType === ETargetTypeEnum.BRANCH.code)
+      whereClause.branchId = target.branchId;
+    else if (target.targetType === ETargetTypeEnum.DEVICE_GROUP.code)
+      whereClause.deviceGroupId = target.deviceGroupId;
+
+    const allTargets = await this.playlistTargetRepo.find({
+      where: whereClause,
+      order: { priority: 'ASC' },
+    });
+
+    const index = allTargets.findIndex((t) => t.id === targetId);
+    if (index === -1)
+      throw new NotFoundException('Lịch phát không nằm trong danh sách');
+
+    if (action === 'up') {
+      if (index > 0) {
+        const temp = allTargets[index].priority;
+        allTargets[index].priority = allTargets[index - 1].priority;
+        allTargets[index - 1].priority = temp;
+        await this.playlistTargetRepo.save([
+          allTargets[index],
+          allTargets[index - 1],
+        ]);
+      }
+    } else if (action === 'down') {
+      if (index < allTargets.length - 1) {
+        const temp = allTargets[index].priority;
+        allTargets[index].priority = allTargets[index + 1].priority;
+        allTargets[index + 1].priority = temp;
+        await this.playlistTargetRepo.save([
+          allTargets[index],
+          allTargets[index + 1],
+        ]);
+      }
+    } else if (action === 'top') {
+      if (index > 0) {
+        const targetToMove = allTargets[index];
+        for (let i = 0; i < index; i++) {
+          allTargets[i].priority += 1;
+        }
+        targetToMove.priority = 1;
+        await this.playlistTargetRepo.save([
+          ...allTargets.slice(0, index),
+          targetToMove,
+        ]);
+      }
+    } else if (action === 'bottom') {
+      if (index < allTargets.length - 1) {
+        const targetToMove = allTargets[index];
+        for (let i = index + 1; i < allTargets.length; i++) {
+          allTargets[i].priority -= 1;
+        }
+        targetToMove.priority = allTargets[allTargets.length - 1].priority;
+        await this.playlistTargetRepo.save([
+          ...allTargets.slice(index + 1),
+          targetToMove,
+        ]);
+      }
+    }
+
+    const finalTargets = await this.playlistTargetRepo.find({
+      where: whereClause,
+      order: { priority: 'ASC', createdAt: 'ASC' },
+    });
+    for (let i = 0; i < finalTargets.length; i++) {
+      finalTargets[i].priority = i + 1;
+      await this.playlistTargetRepo.save(finalTargets[i]);
+    }
+
+    return { message: 'Thay đổi độ ưu tiên thành công' };
+  }
+
+  async deletePlaylistTarget(device: DeviceEntity, targetId: string) {
+    const target = await this.playlistTargetRepo.findOne({
+      where: { id: targetId },
+    });
+    if (!target) throw new NotFoundException('Không tìm thấy lịch phát');
+    if (
+      target.deviceId !== device.id &&
+      target.branchId !== device.branchId &&
+      target.deviceGroupId !== device.groupId
+    ) {
+      throw new BadRequestException(
+        'Lịch phát này không thuộc quyền quản lý của thiết bị',
+      );
+    }
+
+    await this.playlistTargetRepo.remove(target);
+
+    const whereClause: any = { targetType: target.targetType };
+    if (target.targetType === ETargetTypeEnum.DEVICE.code)
+      whereClause.deviceId = target.deviceId;
+    else if (target.targetType === ETargetTypeEnum.BRANCH.code)
+      whereClause.branchId = target.branchId;
+    else if (target.targetType === ETargetTypeEnum.DEVICE_GROUP.code)
+      whereClause.deviceGroupId = target.deviceGroupId;
+
+    const remaining = await this.playlistTargetRepo.find({
+      where: whereClause,
+      order: { priority: 'ASC' },
+    });
+    for (let i = 0; i < remaining.length; i++) {
+      remaining[i].priority = i + 1;
+      await this.playlistTargetRepo.save(remaining[i]);
+    }
+
+    return { message: 'Xóa lịch phát thành công' };
   }
 }

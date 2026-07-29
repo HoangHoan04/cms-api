@@ -7,7 +7,6 @@ import { DefController, DefGet } from '~/core/decorator';
 import { AppReleaseService } from '../app-release.service';
 import { CheckAppUpdateDto } from '../dto';
 
-/** URL tuyệt đối để thiết bị tải file, tôn trọng proxy nếu có. */
 function resolveApiBaseUrl(req: Request): string {
   const proto =
     (req.headers['x-forwarded-proto'] as string)?.split(',')[0]?.trim() ||
@@ -29,10 +28,6 @@ export class AppReleasePlayerController {
     return await this.service.checkUpdate(query, resolveApiBaseUrl(req));
   }
 
-  /**
-   * electron-updater tự gọi URL này và không gửi token thiết bị được, nên route
-   * để mở. Nội dung chỉ là bộ cài công khai, không kèm dữ liệu khách hàng.
-   */
   @ApiOperation({
     summary: 'Tải file kênh cập nhật (latest*.yml) hoặc file cài đặt',
   })

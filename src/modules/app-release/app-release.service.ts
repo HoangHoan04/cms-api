@@ -29,14 +29,10 @@ import {
   UpdateAppReleaseDto,
 } from './dto';
 
-/** Thư mục chứa file cài đặt do admin upload lên. */
 export const APP_RELEASE_DIR =
-  process.env.APP_RELEASE_DIR || path.join(process.cwd(), 'storage', 'app-releases');
+  process.env.APP_RELEASE_DIR ||
+  path.join(process.cwd(), 'storage', 'app-releases');
 
-/**
- * So sánh phiên bản kiểu semver rút gọn: chỉ nhìn phần số, bỏ qua hậu tố
- * pre-release. Trả về số dương khi a mới hơn b.
- */
 export function compareVersion(a?: string, b?: string): number {
   const parse = (v?: string) =>
     (v || '0')
@@ -55,10 +51,6 @@ export function compareVersion(a?: string, b?: string): number {
   return 0;
 }
 
-/**
- * Mỗi hệ điều hành gọi kiến trúc một kiểu (arm64-v8a, aarch64, amd64...) nên
- * quy về đúng mã đang lưu trong bảng release trước khi tra cứu.
- */
 export function normalizeArch(arch?: string): string | undefined {
   if (!arch) return undefined;
   const value = arch.trim().toLowerCase();
@@ -77,7 +69,6 @@ export function normalizeArch(arch?: string): string | undefined {
 
 export function sanitizeFileName(name: string): string {
   const base = path.basename(name || '').trim();
-  // electron-updater ghép tên file vào URL nên khoảng trắng và ký tự lạ dễ hỏng
   const safe = base.replace(/[^A-Za-z0-9._-]/g, '-').replace(/-+/g, '-');
   return safe || `release-${Date.now()}.bin`;
 }
@@ -89,8 +80,6 @@ export class AppReleaseService {
     private readonly actionLogService: ActionLogService,
   ) {}
 
-  // ----------------------------------------------------------------- admin
-
   async pagination(data: PaginationDto<FilterAppReleaseDto>) {
     const where: FindOptionsWhere<AppReleaseEntity> = {};
     const filter = data.where || ({} as FilterAppReleaseDto);
@@ -98,7 +87,8 @@ export class AppReleaseService {
     if (filter.platform) where.platform = filter.platform;
     if (filter.arch) where.arch = filter.arch;
     if (filter.appVersion) where.appVersion = ILike(`%${filter.appVersion}%`);
-    if ([true, false].includes(filter.isActive)) where.isActive = filter.isActive;
+    if ([true, false].includes(filter.isActive))
+      where.isActive = filter.isActive;
     where.isDeleted = [true, false].includes(filter.isDeleted)
       ? filter.isDeleted
       : false;
@@ -267,8 +257,6 @@ export class AppReleaseService {
     return { message: 'Xóa bản phát hành thành công', data: saved };
   }
 
-  // ---------------------------------------------------------------- player
-
   async checkUpdate(dto: CheckAppUpdateDto, baseUrl: string) {
     const latest = await this.findLatest(dto.platform, normalizeArch(dto.arch));
     if (!latest) return { hasUpdate: false };
@@ -293,10 +281,6 @@ export class AppReleaseService {
     };
   }
 
-  /**
-   * Một route duy nhất phục vụ cả file kênh cập nhật (latest*.yml) lẫn file cài
-   * đặt, vì electron-updater ghép cả hai vào cùng thư mục trên feed URL.
-   */
   async serveUpdateFile(
     platformSlug: string,
     fileName: string,
@@ -328,7 +312,6 @@ export class AppReleaseService {
       } catch {
         throw new NotFoundException('File cài đặt không còn trên máy chủ');
       }
-      // sendFile của Express đã lo Range/ETag nên trình cập nhật resume được
       res.sendFile(absolute);
       return;
     }
@@ -340,8 +323,6 @@ export class AppReleaseService {
 
     throw new NotFoundException('Bản phát hành chưa gắn file cài đặt');
   }
-
-  // --------------------------------------------------------------- private
 
   private defaultArch(platform: string): string {
     return platform === EAppPlatformEnum.ANDROID.code
@@ -362,7 +343,6 @@ export class AppReleaseService {
 
     const list = await this.repo.find({ where, order: { createdAt: 'DESC' } });
     if (!list.length && arch) {
-      // Bản universal dùng chung cho mọi kiến trúc khi không có bản riêng
       return this.findLatest(platform, undefined);
     }
 
@@ -375,7 +355,6 @@ export class AppReleaseService {
     );
   }
 
-  /** Kênh cập nhật của electron-updater đặt kiến trúc ngay trong tên file. */
   private async buildChannelYaml(
     platform: string,
     fileName: string,
@@ -436,7 +415,6 @@ export class AppReleaseService {
     entity.sha512 = await this.hashFile(absolute);
   }
 
-  /** electron-updater đối chiếu sha512 dạng base64, không phải hex. */
   private hashFile(absolutePath: string): Promise<string> {
     return new Promise((resolve, reject) => {
       const hash = createHash('sha512');
@@ -451,7 +429,7 @@ export class AppReleaseService {
     try {
       await unlink(this.resolveStoragePath(relative));
     } catch {
-      // File có thể đã bị xóa tay, không cần chặn luồng cập nhật vì việc này
+      //! File có thể đã bị xóa tay, không cần chặn luồng cập nhật vì việc này
     }
   }
 

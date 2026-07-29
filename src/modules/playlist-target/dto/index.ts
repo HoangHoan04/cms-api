@@ -128,10 +128,25 @@ export class UpdatePlaylistTargetDto extends PartialType(
 }
 
 export class ListPlaylistTargetDto {
-  @ApiProperty({ description: 'ID playlist' })
+  @ApiProperty({ description: 'ID playlist', required: false })
   @IsUUID()
-  @IsNotEmpty()
-  playlistId: string;
+  @IsOptional()
+  playlistId?: string;
+
+  @ApiProperty({ description: 'ID thiết bị', required: false })
+  @IsUUID()
+  @IsOptional()
+  deviceId?: string;
+
+  @ApiProperty({ description: 'ID chi nhánh', required: false })
+  @IsUUID()
+  @IsOptional()
+  branchId?: string;
+
+  @ApiProperty({ description: 'ID nhóm thiết bị', required: false })
+  @IsUUID()
+  @IsOptional()
+  deviceGroupId?: string;
 }
 
 export class TogglePlaylistTargetStatusDto {

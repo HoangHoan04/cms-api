@@ -5,7 +5,6 @@ import { diskStorage } from 'multer';
 import * as path from 'path';
 import { APP_RELEASE_DIR, sanitizeFileName } from './app-release.service';
 
-/** 1GB — đủ cho mọi bộ cài Electron/APK mà vẫn chặn upload nhầm file khổng lồ. */
 const MAX_RELEASE_SIZE = 1024 * 1024 * 1024;
 
 const ALLOWED_EXTENSIONS = [
@@ -18,14 +17,9 @@ const ALLOWED_EXTENSIONS = [
   '.rpm',
 ];
 
-/**
- * Bộ cài nặng hàng trăm MB nên phải ghi thẳng ra đĩa; giữ trong RAM như
- * UploadFileService sẽ thổi bay tiến trình Node.
- */
 export const appReleaseUploadOptions = {
   storage: diskStorage({
     destination: (_req, _file, cb) => {
-      // Mỗi lần upload một thư mục riêng để hai bản cùng tên không đè nhau
       const dir = path.join(APP_RELEASE_DIR, randomUUID());
       if (!existsSync(dir)) mkdirSync(dir, { recursive: true });
       cb(null, dir);

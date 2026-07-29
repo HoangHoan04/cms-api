@@ -4,6 +4,7 @@ import { DeviceAuthGuard } from '~/common/guards';
 import {
   CurrentDevice,
   DefController,
+  DefDelete,
   DefGet,
   DefPost,
 } from '~/core/decorator';
@@ -118,5 +119,28 @@ export class DevicePlayerController {
     @CurrentDevice() device: DeviceEntity,
   ) {
     return await this.service.saveScreenshot(device, data);
+  }
+
+  @ApiOperation({ summary: 'Player điều chỉnh vị trí/độ ưu tiên của PlaylistTarget' })
+  @ApiBearerAuth()
+  @UseGuards(DeviceAuthGuard)
+  @DefPost('playlist-target/:targetId/move')
+  async movePlaylistTarget(
+    @Param('targetId') targetId: string,
+    @Body() body: { action: 'up' | 'down' | 'top' | 'bottom' },
+    @CurrentDevice() device: DeviceEntity,
+  ) {
+    return await this.service.movePlaylistTarget(device, targetId, body.action);
+  }
+
+  @ApiOperation({ summary: 'Player xóa gán PlaylistTarget khỏi thiết bị' })
+  @ApiBearerAuth()
+  @UseGuards(DeviceAuthGuard)
+  @DefDelete('playlist-target/:targetId')
+  async deletePlaylistTarget(
+    @Param('targetId') targetId: string,
+    @CurrentDevice() device: DeviceEntity,
+  ) {
+    return await this.service.deletePlaylistTarget(device, targetId);
   }
 }

@@ -2,9 +2,9 @@ import { BadRequestException, Injectable } from '@nestjs/common';
 import { JwtService } from '@nestjs/jwt';
 import { v4 as uuidv4 } from 'uuid';
 import { configEnv } from '~/config/env';
+import SecurityHelper from '~/core/helpers/security.helper';
 import { PaginationDto } from '~/dto';
 import { UserRepository, UserTokenRepository } from '~/repositories';
-import SecurityHelper from '~/core/helpers/security.helper';
 import { AdminLoginDto, UpdatePasswordDto } from '../dto';
 
 const {
@@ -118,12 +118,10 @@ export class AuthAdminService {
         throw new BadRequestException('Không thể làm mới token');
       }
 
-      // Lấy toàn bộ token hoạt động của user
       const activeTokens = await this.userTokenRepository.find({
         where: { userId: user.id, isDeleted: false },
       });
 
-      // So sánh bcrypt vì trong DB lưu dạng hash
       let matchedToken = null;
       for (const tokenEntity of activeTokens) {
         if (tokenEntity.refreshTokenHash) {
@@ -160,9 +158,9 @@ export class AuthAdminService {
       });
 
       matchedToken.accessTokenHash = await SecurityHelper.hash(accessToken);
-      matchedToken.refreshTokenHash = await SecurityHelper.hash(newRefreshToken);
+      matchedToken.refreshTokenHash =
+        await SecurityHelper.hash(newRefreshToken);
       await this.userTokenRepository.save(matchedToken);
-
 
       return {
         accessToken,
