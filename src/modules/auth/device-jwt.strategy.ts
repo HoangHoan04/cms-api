@@ -3,6 +3,7 @@ import { PassportStrategy } from '@nestjs/passport';
 import { ExtractJwt, Strategy } from 'passport-jwt';
 import { configEnv } from '~/config/env';
 import { DeviceRepository } from '~/repositories';
+import { EDeviceStatusEnum } from '~/common/enums';
 
 const { JWT_SECRET, JWT_DEVICE_SECRET } = configEnv();
 
@@ -26,6 +27,9 @@ export class DeviceJwtStrategy extends PassportStrategy(
     });
     if (!device) {
       throw new UnauthorizedException('Không tìm thấy thiết bị hoặc đã bị xóa');
+    }
+    if (device.status === EDeviceStatusEnum.PENDING_ACTIVATION.code) {
+      throw new UnauthorizedException('Thiết bị đang chờ duyệt kích hoạt');
     }
     return device;
   }
