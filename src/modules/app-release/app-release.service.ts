@@ -218,8 +218,8 @@ export class AppReleaseService {
 
     const saved = await this.repo.save(entity);
     const statusText = isActivate
-      ? EActionLogEnum.ACTIVATE.code
-      : EActionLogEnum.DEACTIVATE.code;
+      ? EActionLogEnum.ACTIVATE.name
+      : EActionLogEnum.DEACTIVATE.name;
 
     await this.writeLog(
       user,
@@ -230,7 +230,7 @@ export class AppReleaseService {
     );
 
     return {
-      message: `${statusText.charAt(0).toUpperCase() + statusText.slice(1)} thành công`,
+      message: `${statusText.charAt(0).toUpperCase() + statusText.slice(1)} ${saved.platform} ${saved.appVersion} thành công`,
       data: saved,
     };
   }

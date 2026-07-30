@@ -1,8 +1,8 @@
 import { Body, UseGuards } from '@nestjs/common';
 import { ApiBearerAuth, ApiOperation, ApiTags } from '@nestjs/swagger';
 import { JwtAuthGuard } from '~/common/guards';
-import { DefController, DefPost } from '~/core/decorator';
-import { IdDto, PaginationDto } from '../../dto';
+import { CurrentUser, DefController, DefPost } from '~/core/decorator';
+import { IdDto, PaginationDto, UserDto } from '../../dto';
 import { UserService } from './user.service';
 
 @ApiBearerAuth()
@@ -22,5 +22,11 @@ export class UserController {
   @DefPost('find-by-id')
   public async findById(@Body() data: IdDto) {
     return this.service.findById(data);
+  }
+
+  @ApiOperation({ summary: 'Đảo trạng thái active/deactive của công ty' })
+  @DefPost('toggle-status')
+  async toggleStatus(@Body() data: IdDto, @CurrentUser() user: UserDto) {
+    return this.service.toggleStatus(data, user);
   }
 }

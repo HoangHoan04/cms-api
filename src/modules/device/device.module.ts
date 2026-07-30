@@ -16,7 +16,9 @@ import {
 } from '~/repositories';
 import { TypeOrmExModule } from '~/typeorm';
 import { ActionLogModule } from '../action-log/action-log.module';
+import { SocketModule } from '../socket/socket.module';
 import { UploadFileModule } from '../upload-file/upload-file.module';
+import { DeviceCronService } from './device-cron.service';
 import { DeviceService } from './device.service';
 
 @Module({
@@ -38,8 +40,11 @@ import { DeviceService } from './device.service';
     ActionLogModule,
     JwtModule,
     UploadFileModule,
+    SocketModule,
   ],
-  providers: [DeviceService],
+  providers: [DeviceService, DeviceCronService],
   exports: [DeviceService],
 })
 export class DeviceModule {}
+
+

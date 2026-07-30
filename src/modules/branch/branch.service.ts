@@ -1,11 +1,12 @@
-import { Injectable, NotFoundException } from '@nestjs/common';
+import { Injectable, NotFoundException, BadRequestException } from '@nestjs/common';
 import { instanceToPlain } from 'class-transformer';
 import { FindOptionsWhere, ILike } from 'typeorm';
 import { v4 as uuidv4 } from 'uuid';
+import * as XLSX from 'xlsx';
 import { EActionLogEnum } from '~/common/enums';
 import { IdDto, PaginationDto, UserDto } from '~/dto';
 import { BranchEntity } from '~/entities';
-import { BranchRepository } from '~/repositories';
+import { BranchRepository, CompanyRepository } from '~/repositories';
 import { ActionLogCreateDto } from '../action-log/action-log.dto';
 import { ActionLogService } from '../action-log/action-log.service';
 import { CreateBranchDto, UpdateBranchDto } from './dto';
@@ -15,6 +16,7 @@ export class BranchService {
   constructor(
     private readonly repo: BranchRepository,
     private readonly actionLogService: ActionLogService,
+    private readonly companyRepo: CompanyRepository,
   ) {}
 
   async pagination(data: PaginationDto) {
@@ -139,8 +141,8 @@ export class BranchService {
     const saved = await this.repo.save(branch);
 
     const statusText = isActivate
-      ? EActionLogEnum.ACTIVATE.code
-      : EActionLogEnum.DEACTIVATE.code;
+      ? EActionLogEnum.ACTIVATE.name
+      : EActionLogEnum.DEACTIVATE.name;
 
     const actionLogDto: ActionLogCreateDto = {
       functionId: branch.id,
@@ -156,7 +158,7 @@ export class BranchService {
     await this.actionLogService.create(actionLogDto);
 
     return {
-      message: `${statusText.charAt(0).toUpperCase() + statusText.slice(1)} thành công`,
+      message: `${statusText.charAt(0).toUpperCase() + statusText.slice(1)} chi nhánh ${branch.name} thành công`,
       data: saved,
     };
   }
@@ -172,5 +174,72 @@ export class BranchService {
       order: { name: 'ASC' },
     });
     return { message: 'Thành công', data: list };
+  }
+
+  async importExcel(user: UserDto, file: Express.Multer.File) {
+    if (!file) throw new BadRequestException('Không tìm thấy file upload');
+
+    try {
+      const workbook = XLSX.read(file.buffer, { type: 'buffer', cellDates: true });
+      const worksheet = workbook.Sheets[workbook.SheetNames[0]];
+      const rawRows = XLSX.utils.sheet_to_json<any>(worksheet, { defval: '' });
+
+      let successCount = 0;
+      let errorCount = 0;
+
+      for (const row of rawRows) {
+        const code = String(row['Mã chi nhánh'] || '').trim();
+        const name = String(row['Tên chi nhánh'] || '').trim();
+        const companyCode = String(row['Mã công ty'] || '').trim();
+        const address = String(row['Địa chỉ'] || '').trim();
+        const phone = String(row['Số điện thoại'] || '').trim();
+        const email = String(row['Email'] || '').trim();
+        const timezone = String(row['Múi giờ'] || '').trim() || 'Asia/Ho_Chi_Minh';
+
+        if (!code || !name || !companyCode) {
+          errorCount++;
+          continue;
+        }
+
+        try {
+          // Check existing branch
+          const existing = await this.repo.findOne({ where: { code, isDeleted: false } });
+          if (existing) {
+            errorCount++;
+            continue;
+          }
+
+          // Find company by code
+          const company = await this.companyRepo.findOne({
+            where: { code: companyCode, isDeleted: false },
+          });
+          if (!company) {
+            console.error(`Không tìm thấy công ty có mã: ${companyCode}`);
+            errorCount++;
+            continue;
+          }
+
+          await this.create(user, {
+            code,
+            name,
+            companyId: company.id,
+            address,
+            phone,
+            timezone,
+          });
+          successCount++;
+        } catch (err) {
+          console.error('Lỗi import chi nhánh dòng Excel:', row, err);
+          errorCount++;
+        }
+      }
+
+      return {
+        message: `Nhập Excel hoàn tất. Thành công: ${successCount}, Thất bại: ${errorCount}`,
+        data: { successCount, errorCount },
+      };
+    } catch (error: any) {
+      throw new BadRequestException(error?.message || 'Lỗi xử lý file Excel');
+    }
   }
 }

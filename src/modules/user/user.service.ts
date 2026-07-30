@@ -1,12 +1,19 @@
 import { Injectable, NotFoundException } from '@nestjs/common';
+import { instanceToPlain } from 'class-transformer';
 import { FindOptionsWhere, ILike } from 'typeorm';
-import { IdDto, PaginationDto } from '~/dto';
+import { EActionLogEnum } from '~/common/enums/action-log.enum';
+import { IdDto, PaginationDto, UserDto } from '~/dto';
 import { UserEntity } from '~/entities';
 import { UserRepository } from '~/repositories';
+import { ActionLogCreateDto } from '../action-log/action-log.dto';
+import { ActionLogService } from '../action-log/action-log.service';
 
 @Injectable()
 export class UserService {
-  constructor(private readonly repo: UserRepository) {}
+  constructor(
+    private readonly repo: UserRepository,
+    private readonly actionLogService: ActionLogService,
+  ) {}
 
   async pagination(data: PaginationDto) {
     const whereCon: FindOptionsWhere<UserEntity> = {};
@@ -60,6 +67,44 @@ export class UserService {
         code: u.username,
         name: u.fullName || u.username,
       })),
+    };
+  }
+
+  async toggleStatus(data: IdDto, user: UserDto) {
+    const userEntity = await this.repo.findOne({
+      where: { id: data.id },
+    });
+    if (!userEntity) throw new NotFoundException('Không tìm thấy người dùng');
+
+    const oldValue = instanceToPlain(userEntity);
+
+    const isActivate = userEntity.isDeleted;
+    userEntity.isDeleted = !userEntity.isDeleted;
+    userEntity.updatedBy = user.id;
+    userEntity.updatedAt = new Date();
+
+    const saved = await this.repo.save(userEntity);
+
+    const statusText = isActivate
+      ? EActionLogEnum.UNLOCK.name
+      : EActionLogEnum.LOCK.name;
+
+    const actionLogDto: ActionLogCreateDto = {
+      functionId: userEntity.id,
+      functionType: 'UserEntity',
+      actionType: EActionLogEnum.UPDATE.code,
+      createdByCode: user.id,
+      createdByName: user.fullName || user.email,
+      createdNote: `Nhân viên ${user.fullName} ${statusText} người dùng: ${userEntity.username}`,
+      oldValue,
+      newValue: instanceToPlain(saved),
+    };
+
+    await this.actionLogService.create(actionLogDto);
+
+    return {
+      message: `${statusText.charAt(0).toUpperCase() + statusText.slice(1)} người dùng ${userEntity.username} thành công`,
+      data: saved,
     };
   }
 }
