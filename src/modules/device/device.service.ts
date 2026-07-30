@@ -1,6 +1,7 @@
 import {
   BadRequestException,
   Injectable,
+  Logger,
   NotFoundException,
 } from '@nestjs/common';
 import { JwtService } from '@nestjs/jwt';
@@ -71,6 +72,7 @@ import {
 
 @Injectable()
 export class DeviceService {
+  private readonly logger = new Logger(DeviceService.name);
   constructor(
     private readonly repo: DeviceRepository,
     private readonly pairingRepo: DevicePairingCodeRepository,
@@ -978,6 +980,17 @@ export class DeviceService {
     device.updatedBy = user.id;
 
     const saved = await this.repo.save(device);
+
+    // Tự động gửi lệnh SYNC tới thiết bị ngay khi phê duyệt thành công
+    try {
+      await this.sendCommand({
+        deviceId: device.id,
+        commandType: 'SYNC',
+        payloadJson: null,
+      }, user);
+    } catch (sendErr) {
+      this.logger.error(`Không thể gửi lệnh SYNC tự động khi phê duyệt: ${(sendErr as Error).message}`);
+    }
 
     const actionLogDto: ActionLogCreateDto = {
       functionId: device.id,
