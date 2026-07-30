@@ -64,4 +64,14 @@ export const EActionLogEnum = {
     name: 'Làm mới token',
     color: '#00FF00',
   },
+  LOCK: {
+    code: 'LOCK',
+    name: 'Khóa',
+    color: '#FF0000',
+  },
+  UNLOCK: {
+    code: 'UNLOCK',
+    name: 'Mở khóa',
+    color: '#00FF00',
+  },
 };

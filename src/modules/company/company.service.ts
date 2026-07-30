@@ -1,5 +1,6 @@
-import { Injectable, NotFoundException } from '@nestjs/common';
+import { Injectable, NotFoundException, BadRequestException } from '@nestjs/common';
 import { instanceToPlain } from 'class-transformer';
+import * as XLSX from 'xlsx';
 import { FindOptionsWhere, ILike } from 'typeorm';
 import { v4 as uuidv4 } from 'uuid';
 import { EActionLogEnum } from '~/common/enums';
@@ -136,8 +137,8 @@ export class CompanyService {
     const saved = await this.repo.save(company);
 
     const statusText = isActivate
-      ? EActionLogEnum.ACTIVATE.code
-      : EActionLogEnum.DEACTIVATE.code;
+      ? EActionLogEnum.ACTIVATE.name
+      : EActionLogEnum.DEACTIVATE.name;
 
     const actionLogDto: ActionLogCreateDto = {
       functionId: company.id,
@@ -153,7 +154,7 @@ export class CompanyService {
     await this.actionLogService.create(actionLogDto);
 
     return {
-      message: `${statusText.charAt(0).toUpperCase() + statusText.slice(1)} thành công`,
+      message: `${statusText.charAt(0).toUpperCase() + statusText.slice(1)} công ty ${company.name} thành công`,
       data: saved,
     };
   }
@@ -169,5 +170,52 @@ export class CompanyService {
       order: { name: 'ASC' },
     });
     return { message: 'Thành công', data: list };
+  }
+
+  async importExcel(user: UserDto, file: Express.Multer.File) {
+    if (!file) throw new BadRequestException('Không tìm thấy file upload');
+    
+    try {
+      const workbook = XLSX.read(file.buffer, { type: 'buffer', cellDates: true });
+      const worksheet = workbook.Sheets[workbook.SheetNames[0]];
+      const rawRows = XLSX.utils.sheet_to_json<any>(worksheet, { defval: '' });
+
+      let successCount = 0;
+      let errorCount = 0;
+
+      for (const row of rawRows) {
+        const code = String(row['Mã công ty'] || '').trim();
+        const name = String(row['Tên công ty'] || '').trim();
+        const address = String(row['Địa chỉ'] || '').trim();
+        const phone = String(row['Số điện thoại'] || '').trim();
+        const email = String(row['Email'] || '').trim();
+
+        if (!code || !name) {
+          errorCount++;
+          continue;
+        }
+
+        try {
+          const existing = await this.repo.findOne({ where: { code, isDeleted: false } });
+          if (existing) {
+            errorCount++;
+            continue;
+          }
+
+          await this.create(user, { code, name, address, phone, email });
+          successCount++;
+        } catch (err) {
+          console.error('Lỗi import công ty dòng Excel:', row, err);
+          errorCount++;
+        }
+      }
+
+      return {
+        message: `Nhập Excel hoàn tất. Thành công: ${successCount}, Thất bại: ${errorCount}`,
+        data: { successCount, errorCount },
+      };
+    } catch (error: any) {
+      throw new BadRequestException(error?.message || 'Lỗi xử lý file Excel');
+    }
   }
 }

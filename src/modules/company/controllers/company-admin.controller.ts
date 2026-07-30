@@ -1,4 +1,5 @@
-import { Body, UseGuards } from '@nestjs/common';
+import { Body, UseGuards, UseInterceptors, UploadedFile } from '@nestjs/common';
+import { FileInterceptor } from '@nestjs/platform-express';
 import { ApiBearerAuth, ApiOperation, ApiTags } from '@nestjs/swagger';
 import { JwtAuthGuard } from '~/common/guards';
 import { CurrentUser, DefController, DefPost } from '~/core/decorator';
@@ -47,5 +48,15 @@ export class CompanyAdminController {
   @DefPost('select-box')
   async selectBox() {
     return await this.service.selectBox();
+  }
+
+  @ApiOperation({ summary: 'Nhập Excel' })
+  @DefPost('import-excel')
+  @UseInterceptors(FileInterceptor('file'))
+  async importExcel(
+    @UploadedFile() file: Express.Multer.File,
+    @CurrentUser() user: UserDto,
+  ) {
+    return await this.service.importExcel(user, file);
   }
 }

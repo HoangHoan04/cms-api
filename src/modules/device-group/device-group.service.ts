@@ -134,8 +134,8 @@ export class DeviceGroupService {
     const saved = await this.repo.save(group);
 
     const statusText = isActivate
-      ? EActionLogEnum.ACTIVATE.code
-      : EActionLogEnum.DEACTIVATE.code;
+      ? EActionLogEnum.ACTIVATE.name
+      : EActionLogEnum.DEACTIVATE.name;
 
     const actionLogDto: ActionLogCreateDto = {
       functionId: group.id,
@@ -151,7 +151,7 @@ export class DeviceGroupService {
     await this.actionLogService.create(actionLogDto);
 
     return {
-      message: `${statusText.charAt(0).toUpperCase() + statusText.slice(1)} thành công`,
+      message: `${statusText.charAt(0).toUpperCase() + statusText.slice(1)} nhóm thiết bị ${group.name} thành công`,
       data: saved,
     };
   }

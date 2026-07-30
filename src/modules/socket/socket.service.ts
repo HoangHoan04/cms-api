@@ -80,4 +80,35 @@ export class SocketGatewayService implements OnGatewayInit {
       this.server.to([...socketIds]).emit('notifyProgressUpdate', data);
     }
   }
+
+  /**
+   * Broadcast device status change to all connected admin clients.
+   * Called when heartbeat sets device ONLINE or cron sets device OFFLINE.
+   */
+  sendDeviceStatusUpdate(data: {
+    deviceId: string;
+    deviceName: string;
+    status: string;
+  }) {
+    this.server
+      .to([...this.setSocketConnect])
+      .emit('device:statusChanged', data);
+  }
+
+  /**
+   * Broadcast command ack result to all connected admin clients.
+   * Called when a player POSTs /ack with ACKED or FAILED status.
+   */
+  sendCommandAck(data: {
+    commandId: string;
+    deviceId: string;
+    deviceName: string;
+    commandType: string;
+    status: 'ACKED' | 'FAILED';
+    failedReason?: string;
+  }) {
+    this.server
+      .to([...this.setSocketConnect])
+      .emit('device:commandAck', data);
+  }
 }

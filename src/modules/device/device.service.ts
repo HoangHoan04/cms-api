@@ -53,6 +53,7 @@ import {
 import { generateOtp } from '~/utils';
 import { ActionLogCreateDto } from '../action-log/action-log.dto';
 import { ActionLogService } from '../action-log/action-log.service';
+import { SocketGatewayService } from '../socket/socket.service';
 import { UploadFileService } from '../upload-file/upload-file.service';
 import {
   AckCommandDto,
@@ -86,6 +87,7 @@ export class DeviceService {
     private readonly actionLogService: ActionLogService,
     private readonly jwtService: JwtService,
     private readonly uploadFileService: UploadFileService,
+    private readonly socketService: SocketGatewayService,
   ) {}
 
   async requestPairingCode(dto: RequestPairingCodeDto) {
@@ -112,7 +114,7 @@ export class DeviceService {
 
     return {
       message: 'Tạo mã pairing thành công',
-      data: { code, expiresAt },
+      data: { code, expiresAt, ttlSec },
     };
   }
 
@@ -494,19 +496,34 @@ export class DeviceService {
   }
 
   async toggleStatus(data: IdDto, user?: UserDto) {
-    const device = await this.repo.findOne({ where: { id: data.id } });
+    const device = await this.repo.findOne({
+      where: { id: data.id, isDeleted: false },
+    });
     if (!device) throw new NotFoundException('Không tìm thấy thiết bị');
 
-    const oldValue = instanceToPlain(device);
-    const oldStatus = device.status;
-    device.status =
-      oldStatus === EDeviceStatusEnum.ONLINE.code
-        ? EDeviceStatusEnum.OFFLINE.code
-        : EDeviceStatusEnum.ONLINE.code;
-    device.updatedAt = new Date();
-    if (user) device.updatedBy = user.id;
+    // Determine the correct command type based on current status
+    const isOnline = device.status === EDeviceStatusEnum.ONLINE.code;
+    const commandType = isOnline ? 'POWER_OFF' : 'POWER_ON';
 
-    const saved = await this.repo.save(device);
+    // Create command in queue — player will pick it up on next poll
+    const cmd = new DeviceCommandEntity();
+    cmd.id = uuidv4();
+    cmd.deviceId = device.id;
+    cmd.commandType = commandType;
+    cmd.payloadJson = null;
+    cmd.status = ECommandStatusEnum.PENDING.code;
+    cmd.createdAt = new Date();
+
+    await this.commandRepo.save(cmd);
+
+    await this.repo.update(
+      { id: device.id },
+      {
+        lastCommandType: commandType,
+        lastCommandAt: new Date(),
+        updatedAt: new Date(),
+      },
+    );
 
     if (user) {
       const actionLogDto: ActionLogCreateDto = {
@@ -515,16 +532,16 @@ export class DeviceService {
         actionType: EActionLogEnum.UPDATE.code,
         createdByCode: user.id,
         createdByName: user.fullName || user.email,
-        createdNote: `Nhân viên ${user.fullName} đổi trạng thái thiết bị: ${device.name} từ ${oldStatus} sang ${device.status}`,
-        oldValue,
-        newValue: instanceToPlain(saved),
+        createdNote: `Nhân viên ${user.fullName} gửi lệnh ${commandType} tới thiết bị: ${device.name}`,
+        oldValue: null,
+        newValue: instanceToPlain(cmd),
       };
       await this.actionLogService.create(actionLogDto);
     }
 
     return {
-      message: 'Cập nhật trạng thái thành công',
-      data: saved,
+      message: `Đã gửi lệnh ${commandType} tới thiết bị thành công`,
+      data: cmd,
     };
   }
 
@@ -658,6 +675,15 @@ export class DeviceService {
 
     await this.repo.update({ id: device.id }, updatePayload);
 
+    // Emit realtime status update if device just came ONLINE
+    if (device.status !== EDeviceStatusEnum.ONLINE.code) {
+      this.socketService.sendDeviceStatusUpdate({
+        deviceId: device.id,
+        deviceName: device.name || device.deviceCode,
+        status: EDeviceStatusEnum.ONLINE.code,
+      });
+    }
+
     return { message: 'Heartbeat ghi nhận thành công' };
   }
 
@@ -692,6 +718,17 @@ export class DeviceService {
     cmd.updatedAt = new Date();
 
     await this.commandRepo.save(cmd);
+
+    // Emit realtime command result to all admin clients
+    const device = await this.repo.findOne({ where: { id: cmd.deviceId } });
+    this.socketService.sendCommandAck({
+      commandId: cmd.id,
+      deviceId: cmd.deviceId,
+      deviceName: device?.name || device?.deviceCode || cmd.deviceId,
+      commandType: cmd.commandType,
+      status: dto.status as 'ACKED' | 'FAILED',
+      failedReason: dto.failedReason,
+    });
 
     return { message: 'Ack lệnh thành công', data: cmd };
   }

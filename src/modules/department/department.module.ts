@@ -1,11 +1,11 @@
 import { Module } from '@nestjs/common';
-import { DepartmentRepository } from '~/repositories';
+import { DepartmentRepository, CompanyRepository, BranchRepository } from '~/repositories';
 import { TypeOrmExModule } from '~/typeorm';
 import { ActionLogModule } from '../action-log/action-log.module';
 import { DepartmentService } from './department.service';
 @Module({
   imports: [
-    TypeOrmExModule.forCustomRepository([DepartmentRepository]),
+    TypeOrmExModule.forCustomRepository([DepartmentRepository, CompanyRepository, BranchRepository]),
     ActionLogModule,
   ],
   providers: [DepartmentService],

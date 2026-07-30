@@ -16,7 +16,7 @@ import {
 @ApiBearerAuth()
 @UseGuards(JwtAuthGuard)
 export class DeviceAdminController {
-  constructor(private readonly service: DeviceService) {}
+  constructor(private readonly service: DeviceService) { }
 
   @ApiOperation({ summary: 'Kết nối (pair) thiết bị bằng mã' })
   @DefPost('pair')
