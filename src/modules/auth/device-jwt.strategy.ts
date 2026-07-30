@@ -33,9 +33,11 @@ export class DeviceJwtStrategy extends PassportStrategy(
       throw new UnauthorizedException('Không tìm thấy thiết bị hoặc đã bị xóa');
     }
     if (device.status === EDeviceStatusEnum.PENDING_ACTIVATION.code) {
-      throw new UnauthorizedException(
-        'Thiết bị chưa được kích hoạt — vui lòng liên hệ quản trị viên để phê duyệt',
-      );
+      throw new UnauthorizedException({
+        errorCode: 'DEVICE_PENDING_ACTIVATION',
+        message:
+          'Thiết bị chưa được kích hoạt — vui lòng liên hệ quản trị viên để phê duyệt',
+      });
     }
     return device;
   }
