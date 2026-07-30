@@ -516,6 +516,8 @@ export class DeviceService {
 
     await this.commandRepo.save(cmd);
 
+    this.socketService.sendNewCommandNotify(device.id, cmd);
+
     await this.repo.update(
       { id: device.id },
       {
@@ -561,6 +563,8 @@ export class DeviceService {
     if (user) cmd.createdBy = user.id;
 
     const saved = await this.commandRepo.save(cmd);
+
+    this.socketService.sendNewCommandNotify(device.id, saved);
 
     await this.repo.update(
       { id: dto.deviceId },

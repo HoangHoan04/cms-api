@@ -17,6 +17,7 @@ export class SocketGatewayService implements OnGatewayInit {
 
   setSocketConnect: Set<string> = new Set();
   userSockets: Map<string, Set<string>> = new Map();
+  deviceSockets: Map<string, Set<string>> = new Map();
 
   afterInit(server: Socket) {
     return;
@@ -30,6 +31,14 @@ export class SocketGatewayService implements OnGatewayInit {
         this.userSockets.set(userId, new Set());
       }
       this.userSockets.get(userId).add(client.id);
+    }
+
+    const deviceId = client.handshake.query?.deviceId as string;
+    if (deviceId) {
+      if (!this.deviceSockets.has(deviceId)) {
+        this.deviceSockets.set(deviceId, new Set());
+      }
+      this.deviceSockets.get(deviceId).add(client.id);
     }
   }
 
@@ -49,6 +58,21 @@ export class SocketGatewayService implements OnGatewayInit {
           this.userSockets.delete(userId);
         }
       }
+    }
+    for (const [deviceId, socketIds] of this.deviceSockets.entries()) {
+      if (socketIds.has(client.id)) {
+        socketIds.delete(client.id);
+        if (socketIds.size === 0) {
+          this.deviceSockets.delete(deviceId);
+        }
+      }
+    }
+  }
+
+  sendNewCommandNotify(deviceId: string, command: any) {
+    const socketIds = this.deviceSockets.get(deviceId);
+    if (socketIds && socketIds.size > 0) {
+      this.server.to([...socketIds]).emit('device:newCommand', command);
     }
   }
 
