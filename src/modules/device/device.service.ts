@@ -1049,6 +1049,7 @@ export class DeviceService {
     const oldValue = instanceToPlain(device);
     device.status = EDeviceStatusEnum.ONLINE.code;
     device.activatedAt = new Date();
+    device.lastPingAt = new Date();
     device.updatedAt = new Date();
     device.updatedBy = user.id;
 
