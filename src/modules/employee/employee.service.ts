@@ -1,8 +1,8 @@
 import {
+  BadRequestException,
   ConflictException,
   Injectable,
   NotFoundException,
-  BadRequestException,
 } from '@nestjs/common';
 import * as bcrypt from 'bcrypt';
 import { instanceToPlain } from 'class-transformer';
@@ -14,11 +14,11 @@ import { DefTransaction } from '~/core/decorator/transaction.decorator';
 import { IdDto, PaginationDto, UserDto } from '~/dto';
 import { EmployeeEntity, UserEntity } from '~/entities';
 import {
+  BranchRepository,
+  CompanyRepository,
+  DepartmentRepository,
   EmployeeRepository,
   UserRepository,
-  CompanyRepository,
-  BranchRepository,
-  DepartmentRepository,
 } from '~/repositories';
 import { ActionLogCreateDto } from '../action-log/action-log.dto';
 import { ActionLogService } from '../action-log/action-log.service';
@@ -270,7 +270,10 @@ export class EmployeeService {
     if (!file) throw new BadRequestException('Không tìm thấy file upload');
 
     try {
-      const workbook = XLSX.read(file.buffer, { type: 'buffer', cellDates: true });
+      const workbook = XLSX.read(file.buffer, {
+        type: 'buffer',
+        cellDates: true,
+      });
       const worksheet = workbook.Sheets[workbook.SheetNames[0]];
       const rawRows = XLSX.utils.sheet_to_json<any>(worksheet, { defval: '' });
 
@@ -283,22 +286,28 @@ export class EmployeeService {
         const email = String(row['Email'] || '').trim();
         const phone = String(row['Số điện thoại'] || '').trim();
         const position = String(row['Chức vụ'] || '').trim();
-        
-        // Gender parser
+
         let gender: string | undefined = undefined;
-        const gExcel = String(row['Giới tính'] || '').trim().toLowerCase();
+        const gExcel = String(row['Giới tính'] || '')
+          .trim()
+          .toLowerCase();
         if (gExcel === 'nam') gender = 'MALE';
         else if (gExcel === 'nữ') gender = 'FEMALE';
         else if (gExcel) gender = 'OTHER';
 
-        // DOB & Hire date parsers
         let dateOfBirth: Date | undefined = undefined;
         if (row['Ngày sinh']) {
-          dateOfBirth = row['Ngày sinh'] instanceof Date ? row['Ngày sinh'] : new Date(row['Ngày sinh']);
+          dateOfBirth =
+            row['Ngày sinh'] instanceof Date
+              ? row['Ngày sinh']
+              : new Date(row['Ngày sinh']);
         }
         let hireDate: Date | undefined = undefined;
         if (row['Ngày vào làm']) {
-          hireDate = row['Ngày vào làm'] instanceof Date ? row['Ngày vào làm'] : new Date(row['Ngày vào làm']);
+          hireDate =
+            row['Ngày vào làm'] instanceof Date
+              ? row['Ngày vào làm']
+              : new Date(row['Ngày vào làm']);
         }
 
         const companyCode = String(row['Mã công ty'] || '').trim();
@@ -311,14 +320,14 @@ export class EmployeeService {
         }
 
         try {
-          // Check existing employee
-          const existing = await this.repo.findOne({ where: { code, isDeleted: false } });
+          const existing = await this.repo.findOne({
+            where: { code, isDeleted: false },
+          });
           if (existing) {
             errorCount++;
             continue;
           }
 
-          // Find company
           const company = await this.companyRepo.findOne({
             where: { code: companyCode, isDeleted: false },
           });
@@ -328,7 +337,6 @@ export class EmployeeService {
             continue;
           }
 
-          // Find branch (optional)
           let branchId: string | undefined = undefined;
           if (branchCode) {
             const branch = await this.branchRepo.findOne({
@@ -339,7 +347,6 @@ export class EmployeeService {
             }
           }
 
-          // Find department (optional)
           let departmentId: string | undefined = undefined;
           if (departmentCode) {
             const dept = await this.departmentRepo.findOne({

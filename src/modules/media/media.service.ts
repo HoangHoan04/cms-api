@@ -19,8 +19,8 @@ import {
   UpdateMediaStatusDto,
 } from './dto';
 
-const MAX_MEDIA_BYTES = 200 * 1024 * 1024; // 200MB hard limit
-const WARN_MEDIA_BYTES = 50 * 1024 * 1024; // 50MB soft warning
+const MAX_MEDIA_BYTES = 200 * 1024 * 1024;
+const WARN_MEDIA_BYTES = 50 * 1024 * 1024;
 
 const EXT_BY_TYPE: Record<string, string[]> = {
   VIDEO: ['mp4', 'webm', 'mov', 'm4v'],
@@ -129,7 +129,6 @@ export class MediaService {
     media.fileType = dto.fileType;
     media.fileSize = dto.fileSize;
     media.duration = dto.duration ?? 0;
-    // Only persist real content checksum from client/upload pipeline — never invent one
     media.checksum = dto.checksum || undefined;
     media.createdBy = user.id;
     media.createdAt = new Date();

@@ -15,7 +15,6 @@ import { EAppArchEnum, EAppPlatformEnum } from '~/common/enums';
 const PLATFORM_CODES = Object.values(EAppPlatformEnum).map((e) => e.code);
 const ARCH_CODES = Object.values(EAppArchEnum).map((e) => e.code);
 
-/** Form multipart gửi mọi thứ dưới dạng chuỗi nên phải ép kiểu thủ công. */
 const toBoolean = () =>
   Transform(({ value }) => {
     if (typeof value === 'boolean') return value;
@@ -26,7 +25,9 @@ const toBoolean = () =>
 
 const toInt = () =>
   Transform(({ value }) =>
-    value === undefined || value === null || value === '' ? value : Number(value),
+    value === undefined || value === null || value === ''
+      ? value
+      : Number(value),
   );
 
 export class CreateAppReleaseDto {
@@ -78,7 +79,9 @@ export class CreateAppReleaseDto {
   @IsString()
   sha512?: string;
 
-  @ApiPropertyOptional({ description: 'Dung lượng bytes khi dùng fileUrl ngoài' })
+  @ApiPropertyOptional({
+    description: 'Dung lượng bytes khi dùng fileUrl ngoài',
+  })
   @IsOptional()
   @toInt()
   @IsInt()

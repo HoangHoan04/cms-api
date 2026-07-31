@@ -13,16 +13,12 @@ export class DeviceCronService {
   constructor(
     private readonly repo: DeviceRepository,
     private readonly socketService: SocketGatewayService,
-  ) { }
+  ) {}
 
-  /**
-   * Chay moi 2 phut: Quet thiet bi ONLINE chua gui heartbeat trong 3 phut (hoac thoi gian cau hinh qua env)
-   * -> chuyen sang OFFLINE va emit socket event toi admin.
-   * CronE
-   */
   @Cron('0 */2 * * * *')
   async checkOfflineDevices() {
-    const offlineThresholdMs = (configEnv().DEVICE_HEARTBEAT_TTL_SEC || 180) * 1000;
+    const offlineThresholdMs =
+      (configEnv().DEVICE_HEARTBEAT_TTL_SEC || 180) * 1000;
     const thresholdTime = new Date(Date.now() - offlineThresholdMs);
 
     const staleDevices = await this.repo.find({

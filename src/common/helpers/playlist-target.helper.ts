@@ -43,10 +43,6 @@ export function targetMatchesDevice(
   }
 }
 
-/**
- * Normalize weekday tokens from admin (`T2`…`T7`, `TCN`/`CN`) or numeric `1`…`7`
- * into ISO weekday numbers (Mon=1 … Sun=7).
- */
 export function normalizeWeekdayToken(token: string): string | null {
   const raw = token.trim().toUpperCase();
   if (!raw) return null;
@@ -106,7 +102,6 @@ function isTimeWithinSlot(
   return current >= start || current <= end;
 }
 
-/** Next local instant when the current timeslot ends (or null if all-day). */
 export function getTimeSlotEndAt(
   now: Date,
   startTime: string | Date,
@@ -118,14 +113,17 @@ export function getTimeSlotEndAt(
   const end = dayjs(endTime).tz(tz).format('HH:mm:ss');
   const [eh, em, es] = end.split(':').map(Number);
 
-  let endAt = nowTz.hour(eh).minute(em).second(es || 0).millisecond(0);
+  let endAt = nowTz
+    .hour(eh)
+    .minute(em)
+    .second(es || 0)
+    .millisecond(0);
 
   if (start <= end) {
     if (nowTz.isAfter(endAt)) return null;
     return endAt.toDate();
   }
 
-  // Overnight slot: if currently after start, end is tomorrow; if before end, end is today
   const current = nowTz.format('HH:mm:ss');
   if (current >= start) {
     endAt = endAt.add(1, 'day');
@@ -153,8 +151,7 @@ function isRecurrenceMatch(
   now: dayjs.Dayjs,
   tz: string,
 ): boolean {
-  const recurrenceType =
-    target.recurrenceType || ERecurrenceTypeEnum.NONE.code;
+  const recurrenceType = target.recurrenceType || ERecurrenceTypeEnum.NONE.code;
   const localNow = now.tz(tz);
 
   if (recurrenceType === ERecurrenceTypeEnum.ALWAYS.code) return true;
@@ -235,7 +232,6 @@ export function isPlaylistTargetActive(
   return true;
 }
 
-/** Whether two HH:mm:ss windows overlap (supports overnight). */
 export function timeWindowsOverlap(
   aStart: string,
   aEnd: string,

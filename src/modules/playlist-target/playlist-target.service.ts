@@ -3,8 +3,9 @@ import {
   Injectable,
   NotFoundException,
 } from '@nestjs/common';
-import { Not } from 'typeorm';
 import { instanceToPlain } from 'class-transformer';
+import dayjs from 'dayjs';
+import { Not } from 'typeorm';
 import { v4 as uuidv4 } from 'uuid';
 import {
   EActionLogEnum,
@@ -15,8 +16,13 @@ import {
   ETargetTypeEnum,
 } from '~/common/enums';
 import { timeWindowsOverlap } from '~/common/helpers/playlist-target.helper';
+import { ResolveContentCacheService } from '~/common/services/resolve-content-cache.service';
 import { IdDto, UserDto } from '~/dto';
-import { DeviceCommandEntity, DeviceEntity, PlaylistTargetEntity } from '~/entities';
+import {
+  DeviceCommandEntity,
+  DeviceEntity,
+  PlaylistTargetEntity,
+} from '~/entities';
 import {
   BranchRepository,
   DeviceGroupRepository,
@@ -26,7 +32,6 @@ import {
   TimeSlotRepository,
 } from '~/repositories';
 import { ActionLogService } from '../action-log/action-log.service';
-import { ResolveContentCacheService } from '~/common/services/resolve-content-cache.service';
 import { SocketGatewayService } from '../socket/socket.service';
 import {
   CreatePlaylistTargetDto,
@@ -34,7 +39,6 @@ import {
   TogglePlaylistTargetStatusDto,
   UpdatePlaylistTargetDto,
 } from './dto';
-import dayjs from 'dayjs';
 
 @Injectable()
 export class PlaylistTargetService {
@@ -48,9 +52,11 @@ export class PlaylistTargetService {
     private readonly actionLogService: ActionLogService,
     private readonly socketService: SocketGatewayService,
     private readonly resolveContentCache: ResolveContentCacheService,
-  ) { }
+  ) {}
 
-  private async resolveTargetDeviceIds(target: PlaylistTargetEntity): Promise<string[]> {
+  private async resolveTargetDeviceIds(
+    target: PlaylistTargetEntity,
+  ): Promise<string[]> {
     if (target.targetType === ETargetTypeEnum.DEVICE.code && target.deviceId) {
       return [target.deviceId];
     }
@@ -61,7 +67,10 @@ export class PlaylistTargetService {
       });
       return devices.map((d) => d.id);
     }
-    if (target.targetType === ETargetTypeEnum.DEVICE_GROUP.code && target.deviceGroupId) {
+    if (
+      target.targetType === ETargetTypeEnum.DEVICE_GROUP.code &&
+      target.deviceGroupId
+    ) {
       const devices = await this.deviceRepo.find({
         where: { groupId: target.deviceGroupId, isDeleted: false },
         select: { id: true },
@@ -88,14 +97,14 @@ export class PlaylistTargetService {
           cmd.payloadJson = null;
           cmd.status = ECommandStatusEnum.PENDING.code;
           cmd.createdAt = new Date();
-          
+
           await this.targetRepo.manager.save(cmd);
           await this.deviceRepo.manager.update(
             DeviceEntity,
             { id: deviceId },
-            { lastCommandType: 'SYNC', lastCommandAt: new Date() }
+            { lastCommandType: 'SYNC', lastCommandAt: new Date() },
           );
-          
+
           this.socketService.sendNewCommandNotify(device.id, cmd);
         }
       } catch (err) {
@@ -244,10 +253,6 @@ export class PlaylistTargetService {
     if (!timeSlot) throw new NotFoundException('Không tìm thấy khung giờ phát');
   }
 
-  /**
-   * Soft conflict detection: overlapping date range + timeslot on same target scope.
-   * Does not block create/update — returns warning strings for admin UI.
-   */
   private async detectScheduleConflicts(
     target: PlaylistTargetEntity,
     excludeId?: string,
@@ -513,7 +518,9 @@ export class PlaylistTargetService {
     if (dto.deviceGroupId) whereClause.deviceGroupId = dto.deviceGroupId;
 
     if (Object.keys(whereClause).length === 0) {
-      throw new BadRequestException('Phải truyền ít nhất một điều kiện tìm kiếm');
+      throw new BadRequestException(
+        'Phải truyền ít nhất một điều kiện tìm kiếm',
+      );
     }
 
     const list = await this.targetRepo.find({
