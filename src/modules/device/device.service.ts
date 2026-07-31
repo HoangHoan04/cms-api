@@ -11,6 +11,7 @@ import { v4 as uuidv4 } from 'uuid';
 import {
   EActionLogEnum,
   ECommandStatusEnum,
+  ECommandTypeEnum,
   EDeviceStatusEnum,
   EPairingStatusEnum,
   EPopStatusEnum,
@@ -116,7 +117,10 @@ export class DeviceService {
           data: {
             code: active.code,
             expiresAt: active.expiresAt,
-            ttlSec: Math.max(0, Math.floor((active.expiresAt.getTime() - Date.now()) / 1000)),
+            ttlSec: Math.max(
+              0,
+              Math.floor((active.expiresAt.getTime() - Date.now()) / 1000),
+            ),
           },
         };
       }
@@ -450,7 +454,9 @@ export class DeviceService {
         });
       }
     } catch (socketErr) {
-      this.logger.error(`Không thể gửi sự kiện socket paired: ${(socketErr as Error).message}`);
+      this.logger.error(
+        `Không thể gửi sự kiện socket paired: ${(socketErr as Error).message}`,
+      );
     }
 
     if (user) {
@@ -572,14 +578,15 @@ export class DeviceService {
     if (!device) throw new NotFoundException('Không tìm thấy thiết bị');
 
     if (device.status !== EDeviceStatusEnum.ONLINE.code) {
-      throw new BadRequestException('Thiết bị đang ngoại tuyến, không thể gửi lệnh từ xa');
+      throw new BadRequestException(
+        'Thiết bị đang ngoại tuyến, không thể gửi lệnh từ xa',
+      );
     }
 
-    // Determine the correct command type based on current status
     const isOnline = device.status === EDeviceStatusEnum.ONLINE.code;
-    const commandType = isOnline ? 'POWER_OFF' : 'POWER_ON';
-
-    // Create command in queue — player will pick it up on next poll
+    const commandType = isOnline
+      ? ECommandTypeEnum.POWER_OFF.code
+      : ECommandTypeEnum.POWER_ON.code;
     const cmd = new DeviceCommandEntity();
     cmd.id = uuidv4();
     cmd.deviceId = device.id;
@@ -628,7 +635,9 @@ export class DeviceService {
     if (!device) throw new NotFoundException('Không tìm thấy thiết bị');
 
     if (device.status !== EDeviceStatusEnum.ONLINE.code) {
-      throw new BadRequestException('Thiết bị đang ngoại tuyến, không thể thực hiện lệnh từ xa');
+      throw new BadRequestException(
+        'Thiết bị đang ngoại tuyến, không thể thực hiện lệnh từ xa',
+      );
     }
 
     const cmd = new DeviceCommandEntity();
@@ -757,7 +766,6 @@ export class DeviceService {
 
     await this.repo.update({ id: device.id }, updatePayload);
 
-    // Emit realtime status update if device just came ONLINE
     if (device.status !== EDeviceStatusEnum.ONLINE.code) {
       this.socketService.sendDeviceStatusUpdate({
         deviceId: device.id,
@@ -801,7 +809,6 @@ export class DeviceService {
 
     await this.commandRepo.save(cmd);
 
-    // Emit realtime command result to all admin clients
     const device = await this.repo.findOne({ where: { id: cmd.deviceId } });
     this.socketService.sendCommandAck({
       commandId: cmd.id,
@@ -922,7 +929,6 @@ export class DeviceService {
       };
     }
 
-    // Lower priority number wins (1 = highest priority)
     validTargets.sort(
       (a, b) =>
         a.priority - b.priority ||
@@ -1103,21 +1109,27 @@ export class DeviceService {
 
     const saved = await this.repo.save(device);
 
-    // Tự động gửi lệnh SYNC tới thiết bị ngay khi phê duyệt thành công
     try {
-      await this.sendCommand({
-        deviceId: device.id,
-        commandType: 'SYNC',
-        payloadJson: null,
-      }, user);
+      await this.sendCommand(
+        {
+          deviceId: device.id,
+          commandType: 'SYNC',
+          payloadJson: null,
+        },
+        user,
+      );
     } catch (sendErr) {
-      this.logger.error(`Không thể gửi lệnh SYNC tự động khi phê duyệt: ${(sendErr as Error).message}`);
+      this.logger.error(
+        `Không thể gửi lệnh SYNC tự động khi phê duyệt: ${(sendErr as Error).message}`,
+      );
     }
 
     try {
       this.socketService.sendDeviceActivatedNotify(device.id);
     } catch (socketErr) {
-      this.logger.error(`Không thể gửi sự kiện socket activated: ${(socketErr as Error).message}`);
+      this.logger.error(
+        `Không thể gửi sự kiện socket activated: ${(socketErr as Error).message}`,
+      );
     }
 
     const actionLogDto: ActionLogCreateDto = {

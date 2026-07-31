@@ -1,4 +1,8 @@
-import { Injectable, NotFoundException, BadRequestException } from '@nestjs/common';
+import {
+  BadRequestException,
+  Injectable,
+  NotFoundException,
+} from '@nestjs/common';
 import { instanceToPlain } from 'class-transformer';
 import { FindOptionsWhere, ILike } from 'typeorm';
 import { v4 as uuidv4 } from 'uuid';
@@ -6,7 +10,11 @@ import * as XLSX from 'xlsx';
 import { EActionLogEnum } from '~/common/enums';
 import { IdDto, PaginationDto, UserDto } from '~/dto';
 import { DepartmentEntity } from '~/entities';
-import { DepartmentRepository, CompanyRepository, BranchRepository } from '~/repositories';
+import {
+  BranchRepository,
+  CompanyRepository,
+  DepartmentRepository,
+} from '~/repositories';
 import { ActionLogCreateDto } from '../action-log/action-log.dto';
 import { ActionLogService } from '../action-log/action-log.service';
 import { CreateDepartmentDto, UpdateDepartmentDto } from './dto';
@@ -184,7 +192,10 @@ export class DepartmentService {
     if (!file) throw new BadRequestException('Không tìm thấy file upload');
 
     try {
-      const workbook = XLSX.read(file.buffer, { type: 'buffer', cellDates: true });
+      const workbook = XLSX.read(file.buffer, {
+        type: 'buffer',
+        cellDates: true,
+      });
       const worksheet = workbook.Sheets[workbook.SheetNames[0]];
       const rawRows = XLSX.utils.sheet_to_json<any>(worksheet, { defval: '' });
 
@@ -196,7 +207,9 @@ export class DepartmentService {
         const name = String(row['Tên phòng ban'] || '').trim();
         const companyCode = String(row['Mã công ty'] || '').trim();
         const branchCode = String(row['Mã chi nhánh'] || '').trim();
-        const parentDepartmentCode = String(row['Mã phòng ban cha'] || '').trim();
+        const parentDepartmentCode = String(
+          row['Mã phòng ban cha'] || '',
+        ).trim();
         const description = String(row['Mô tả'] || '').trim();
 
         if (!code || !name || !companyCode || !branchCode) {
@@ -205,14 +218,14 @@ export class DepartmentService {
         }
 
         try {
-          // Check existing department
-          const existing = await this.repo.findOne({ where: { code, isDeleted: false } });
+          const existing = await this.repo.findOne({
+            where: { code, isDeleted: false },
+          });
           if (existing) {
             errorCount++;
             continue;
           }
 
-          // Find company by code
           const company = await this.companyRepo.findOne({
             where: { code: companyCode, isDeleted: false },
           });
@@ -222,7 +235,6 @@ export class DepartmentService {
             continue;
           }
 
-          // Find branch by code
           const branch = await this.branchRepo.findOne({
             where: { code: branchCode, isDeleted: false },
           });
@@ -232,7 +244,6 @@ export class DepartmentService {
             continue;
           }
 
-          // Find parent department by code
           let parentDepartmentId: string | undefined = undefined;
           if (parentDepartmentCode) {
             const parentDept = await this.repo.findOne({

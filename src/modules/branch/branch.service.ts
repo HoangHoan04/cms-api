@@ -1,4 +1,8 @@
-import { Injectable, NotFoundException, BadRequestException } from '@nestjs/common';
+import {
+  BadRequestException,
+  Injectable,
+  NotFoundException,
+} from '@nestjs/common';
 import { instanceToPlain } from 'class-transformer';
 import { FindOptionsWhere, ILike } from 'typeorm';
 import { v4 as uuidv4 } from 'uuid';
@@ -180,7 +184,10 @@ export class BranchService {
     if (!file) throw new BadRequestException('Không tìm thấy file upload');
 
     try {
-      const workbook = XLSX.read(file.buffer, { type: 'buffer', cellDates: true });
+      const workbook = XLSX.read(file.buffer, {
+        type: 'buffer',
+        cellDates: true,
+      });
       const worksheet = workbook.Sheets[workbook.SheetNames[0]];
       const rawRows = XLSX.utils.sheet_to_json<any>(worksheet, { defval: '' });
 
@@ -194,7 +201,8 @@ export class BranchService {
         const address = String(row['Địa chỉ'] || '').trim();
         const phone = String(row['Số điện thoại'] || '').trim();
         const email = String(row['Email'] || '').trim();
-        const timezone = String(row['Múi giờ'] || '').trim() || 'Asia/Ho_Chi_Minh';
+        const timezone =
+          String(row['Múi giờ'] || '').trim() || 'Asia/Ho_Chi_Minh';
 
         if (!code || !name || !companyCode) {
           errorCount++;
@@ -202,14 +210,14 @@ export class BranchService {
         }
 
         try {
-          // Check existing branch
-          const existing = await this.repo.findOne({ where: { code, isDeleted: false } });
+          const existing = await this.repo.findOne({
+            where: { code, isDeleted: false },
+          });
           if (existing) {
             errorCount++;
             continue;
           }
 
-          // Find company by code
           const company = await this.companyRepo.findOne({
             where: { code: companyCode, isDeleted: false },
           });

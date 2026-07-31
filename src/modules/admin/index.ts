@@ -19,6 +19,8 @@ import { DeviceAdminController } from '../device/controllers/device-admin.contro
 import { DeviceModule } from '../device/device.module';
 import { EmailModule } from '../email';
 import { EmailController } from '../email/email.controller';
+import { EmergencyBroadcastController } from '../emergency-broadcast/emergency-broadcast.controller';
+import { EmergencyBroadcastModule } from '../emergency-broadcast/emergency-broadcast.module';
 import { EmployeeAdminController } from '../employee/controllers/department-admin.controller';
 import { EmployeeModule } from '../employee/employee.module';
 import { LayoutAdminController } from '../layout/controllers/layout-admin.controller';
@@ -31,6 +33,8 @@ import { PlaylistTargetAdminController } from '../playlist-target/controllers/pl
 import { PlaylistTargetModule } from '../playlist-target/playlist-target.module';
 import { PlaylistAdminController } from '../playlist/controllers/playlist-admin.controller';
 import { PlaylistModule } from '../playlist/playlist.module';
+import { ProofOfPlayController } from '../proof-of-play/proof-of-play.controller';
+import { ProofOfPlayModule } from '../proof-of-play/proof-of-play.module';
 import { RoleController } from '../role/role.controller';
 import { RoleModule } from '../role/role.module';
 import { ScreenResolutionAdminController } from '../screen-resolution/controllers/screen-resolution-admin.controller';
@@ -39,10 +43,6 @@ import { TimeSlotAdminController } from '../time-slot/controllers/time-slot-admi
 import { TimeSlotModule } from '../time-slot/time-slot.module';
 import { UserController } from '../user/user.controller';
 import { UserModule } from '../user/user.module';
-import { EmergencyBroadcastController } from '../emergency-broadcast/emergency-broadcast.controller';
-import { EmergencyBroadcastModule } from '../emergency-broadcast/emergency-broadcast.module';
-import { ProofOfPlayController } from '../proof-of-play/proof-of-play.controller';
-import { ProofOfPlayModule } from '../proof-of-play/proof-of-play.module';
 
 @ChildModule({
   prefix: PREFIX_MODULE.admin,

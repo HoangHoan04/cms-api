@@ -19,16 +19,24 @@ export class ResolveContentCacheService {
       const value = await this.cache.get<T>(this.key(deviceId));
       return value ?? null;
     } catch (err) {
-      this.logger.warn(`Redis get resolve-content failed: ${(err as Error).message}`);
+      this.logger.warn(
+        `Redis get resolve-content failed: ${(err as Error).message}`,
+      );
       return null;
     }
   }
 
-  async set(deviceId: string, value: unknown, ttlMs = RESOLVE_CONTENT_CACHE_TTL_MS) {
+  async set(
+    deviceId: string,
+    value: unknown,
+    ttlMs = RESOLVE_CONTENT_CACHE_TTL_MS,
+  ) {
     try {
       await this.cache.set(this.key(deviceId), value, ttlMs);
     } catch (err) {
-      this.logger.warn(`Redis set resolve-content failed: ${(err as Error).message}`);
+      this.logger.warn(
+        `Redis set resolve-content failed: ${(err as Error).message}`,
+      );
     }
   }
 
@@ -36,7 +44,9 @@ export class ResolveContentCacheService {
     try {
       await this.cache.del(this.key(deviceId));
     } catch (err) {
-      this.logger.warn(`Redis del resolve-content failed: ${(err as Error).message}`);
+      this.logger.warn(
+        `Redis del resolve-content failed: ${(err as Error).message}`,
+      );
     }
   }
 

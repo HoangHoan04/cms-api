@@ -21,9 +21,7 @@ export class SocketGatewayService implements OnGatewayInit {
   @WebSocketServer()
   server: Socket;
 
-  constructor(
-    @Inject(DATA_SOURCE) private readonly dataSource: DataSource,
-  ) {}
+  constructor(@Inject(DATA_SOURCE) private readonly dataSource: DataSource) {}
 
   setSocketConnect: Set<string> = new Set();
   userSockets: Map<string, Set<string>> = new Map();
@@ -50,8 +48,6 @@ export class SocketGatewayService implements OnGatewayInit {
         this.deviceSockets.set(deviceId, new Set());
       }
       this.deviceSockets.get(deviceId).add(client.id);
-      
-      // Update status to ONLINE immediately when device connects
       this.updateDeviceOnlineStatus(deviceId, true);
     }
 
@@ -107,8 +103,10 @@ export class SocketGatewayService implements OnGatewayInit {
       });
       if (!device) return;
 
-      // DO NOT auto-activate pending activation devices when socket connects
-      if (isOnline && device.status === EDeviceStatusEnum.PENDING_ACTIVATION.code) {
+      if (
+        isOnline &&
+        device.status === EDeviceStatusEnum.PENDING_ACTIVATION.code
+      ) {
         return;
       }
 
@@ -137,7 +135,7 @@ export class SocketGatewayService implements OnGatewayInit {
       }
     } catch (err) {
       console.error(
-        `[SocketGatewayService] Loi khi cap nhat trang thai thiet bi ${deviceId}:`,
+        `[SocketGatewayService] Lỗi khi cập nhật trạng thái thiết bị ${deviceId}:`,
         err,
       );
     }
@@ -193,10 +191,6 @@ export class SocketGatewayService implements OnGatewayInit {
     }
   }
 
-  /**
-   * Broadcast device status change to all connected admin clients.
-   * Called when heartbeat sets device ONLINE or cron sets device OFFLINE.
-   */
   sendDeviceStatusUpdate(data: {
     deviceId: string;
     deviceName: string;
@@ -207,10 +201,6 @@ export class SocketGatewayService implements OnGatewayInit {
       .emit('device:statusChanged', data);
   }
 
-  /**
-   * Broadcast command ack result to all connected admin clients.
-   * Called when a player POSTs /ack with ACKED or FAILED status.
-   */
   sendCommandAck(data: {
     commandId: string;
     deviceId: string;
@@ -219,8 +209,6 @@ export class SocketGatewayService implements OnGatewayInit {
     status: 'ACKED' | 'FAILED';
     failedReason?: string;
   }) {
-    this.server
-      .to([...this.setSocketConnect])
-      .emit('device:commandAck', data);
+    this.server.to([...this.setSocketConnect]).emit('device:commandAck', data);
   }
 }
