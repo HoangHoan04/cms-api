@@ -1,4 +1,9 @@
-import { Injectable, NotFoundException } from '@nestjs/common';
+import {
+  BadRequestException,
+  Injectable,
+  Logger,
+  NotFoundException,
+} from '@nestjs/common';
 import { instanceToPlain } from 'class-transformer';
 import { FindOptionsWhere, ILike } from 'typeorm';
 import { v4 as uuidv4 } from 'uuid';
@@ -14,12 +19,73 @@ import {
   UpdateMediaStatusDto,
 } from './dto';
 
+const MAX_MEDIA_BYTES = 200 * 1024 * 1024; // 200MB hard limit
+const WARN_MEDIA_BYTES = 50 * 1024 * 1024; // 50MB soft warning
+
+const EXT_BY_TYPE: Record<string, string[]> = {
+  VIDEO: ['mp4', 'webm', 'mov', 'm4v'],
+  IMAGE: ['jpg', 'jpeg', 'png', 'webp', 'gif'],
+  AUDIO: ['mp3', 'aac', 'm4a', 'wav', 'ogg'],
+  HTML5: ['html', 'htm'],
+  STREAM: [],
+};
+
 @Injectable()
 export class MediaService {
+  private readonly logger = new Logger(MediaService.name);
+
   constructor(
     private readonly repo: MediaRepository,
     private readonly actionLogService: ActionLogService,
   ) {}
+
+  private extensionOf(url: string): string {
+    try {
+      const path = new URL(url).pathname;
+      return path.split('.').pop()?.toLowerCase() || '';
+    } catch {
+      return url.split('?')[0].split('.').pop()?.toLowerCase() || '';
+    }
+  }
+
+  private validateMediaInput(dto: CreateMediaDto | UpdateMediaDto): string[] {
+    const warnings: string[] = [];
+    const fileType = dto.fileType;
+    const fileUrl = dto.fileUrl;
+    const fileSize = dto.fileSize;
+
+    if (fileSize != null && fileSize > MAX_MEDIA_BYTES) {
+      throw new BadRequestException(
+        `File quá lớn (${fileSize} bytes). Giới hạn tối đa ${MAX_MEDIA_BYTES} bytes`,
+      );
+    }
+    if (fileSize != null && fileSize > WARN_MEDIA_BYTES) {
+      warnings.push(
+        `File > 50MB — có thể gây giật khi tải xuống thiết bị yếu`,
+      );
+    }
+
+    if (fileType && fileUrl && fileType !== 'STREAM') {
+      const ext = this.extensionOf(fileUrl);
+      const allowed = EXT_BY_TYPE[fileType] || [];
+      if (allowed.length && ext && !allowed.includes(ext)) {
+        throw new BadRequestException(
+          `Định dạng .${ext} không phù hợp với loại ${fileType}. Cho phép: ${allowed.join(', ')}`,
+        );
+      }
+    }
+
+    if (fileType === 'VIDEO') {
+      const duration = dto.duration;
+      if (duration == null || duration <= 0) {
+        warnings.push(
+          'VIDEO nên có duration (giây) > 0 để player chuyển cảnh đúng',
+        );
+      }
+    }
+
+    return warnings;
+  }
 
   async pagination(user: UserDto, data: PaginationDto<FilterMediaDto>) {
     const whereCon: FindOptionsWhere<MediaEntity> = {
@@ -49,6 +115,8 @@ export class MediaService {
   }
 
   async create(user: UserDto, dto: CreateMediaDto) {
+    const warnings = this.validateMediaInput(dto);
+
     const media = new MediaEntity();
     media.id = uuidv4();
     media.companyId = user.companyId;
@@ -57,7 +125,8 @@ export class MediaService {
     media.fileType = dto.fileType;
     media.fileSize = dto.fileSize;
     media.duration = dto.duration ?? 0;
-    media.checksum = dto.checksum;
+    // Only persist real content checksum from client/upload pipeline — never invent one
+    media.checksum = dto.checksum || undefined;
     media.createdBy = user.id;
     media.createdAt = new Date();
 
@@ -74,7 +143,11 @@ export class MediaService {
       newValue: instanceToPlain(saved),
     });
 
-    return { message: 'Tạo media thành công', data: saved };
+    if (warnings.length) {
+      this.logger.warn(`Media ${saved.id}: ${warnings.join('; ')}`);
+    }
+
+    return { message: 'Tạo media thành công', data: saved, warnings };
   }
 
   async update(user: UserDto, dto: UpdateMediaDto) {

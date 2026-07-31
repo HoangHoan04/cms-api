@@ -74,7 +74,8 @@ export class PlaylistTargetEntity extends BaseEntity {
   recurrenceEndDate?: Date;
 
   @ApiProperty({
-    description: 'Độ ưu tiên khi trùng lịch, số càng cao càng ưu tiên',
+    description:
+      'Độ ưu tiên khi trùng lịch — số càng nhỏ càng ưu tiên cao (1 thắng 2)',
   })
   @Column({ type: 'int', default: 1, nullable: false })
   priority: number;

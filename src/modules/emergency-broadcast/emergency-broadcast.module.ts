@@ -7,6 +7,7 @@ import {
   EmergencyBroadcastRepository,
   MediaRepository,
 } from '~/repositories';
+import { ResolveContentCacheService } from '~/common/services/resolve-content-cache.service';
 import { TypeOrmExModule } from '~/typeorm';
 import { ActionLogModule } from '../action-log/action-log.module';
 import { EmergencyBroadcastController } from './emergency-broadcast.controller';
@@ -25,7 +26,7 @@ import { EmergencyBroadcastService } from './emergency-broadcast.service';
     ActionLogModule,
   ],
   controllers: [EmergencyBroadcastController],
-  providers: [EmergencyBroadcastService],
+  providers: [EmergencyBroadcastService, ResolveContentCacheService],
   exports: [EmergencyBroadcastService],
 })
 export class EmergencyBroadcastModule {}

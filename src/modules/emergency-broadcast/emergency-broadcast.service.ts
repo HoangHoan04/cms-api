@@ -22,6 +22,7 @@ import {
   EmergencyBroadcastRepository,
   MediaRepository,
 } from '~/repositories';
+import { ResolveContentCacheService } from '~/common/services/resolve-content-cache.service';
 import { ActionLogService } from '../action-log/action-log.service';
 import {
   CreateEmergencyBroadcastDto,
@@ -39,6 +40,7 @@ export class EmergencyBroadcastService {
     private readonly groupRepo: DeviceGroupRepository,
     private readonly commandRepo: DeviceCommandRepository,
     private readonly actionLogService: ActionLogService,
+    private readonly resolveContentCache: ResolveContentCacheService,
   ) {}
 
   private validateDateRange(startsAt: string, expiresAt: string): void {
@@ -123,6 +125,8 @@ export class EmergencyBroadcastService {
     }
 
     if (deviceIds.length === 0) return;
+
+    await this.resolveContentCache.invalidateDevices(deviceIds);
 
     const commands: DeviceCommandEntity[] = deviceIds.map((deviceId) => {
       const cmd = new DeviceCommandEntity();
