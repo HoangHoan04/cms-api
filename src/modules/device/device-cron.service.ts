@@ -1,12 +1,10 @@
-﻿import { Injectable, Logger } from '@nestjs/common';
+import { Injectable, Logger } from '@nestjs/common';
 import { Cron } from '@nestjs/schedule';
-import { LessThan } from 'typeorm';
+import { IsNull, LessThan } from 'typeorm';
 import { EDeviceStatusEnum } from '~/common/enums';
+import { configEnv } from '~/config/env';
 import { DeviceRepository } from '~/repositories';
 import { SocketGatewayService } from '../socket/socket.service';
-
-/** Thoi gian toi da khong nhan heartbeat truoc khi coi la OFFLINE (3 phut) */
-const OFFLINE_THRESHOLD_MS = 3 * 60 * 1000;
 
 @Injectable()
 export class DeviceCronService {
@@ -18,20 +16,28 @@ export class DeviceCronService {
   ) { }
 
   /**
-   * Chay moi 2 phut: Quet thiet bi ONLINE chua gui heartbeat trong 3 phut
+   * Chay moi 2 phut: Quet thiet bi ONLINE chua gui heartbeat trong 3 phut (hoac thoi gian cau hinh qua env)
    * -> chuyen sang OFFLINE va emit socket event toi admin.
    * CronE
    */
   @Cron('0 */2 * * * *')
   async checkOfflineDevices() {
-    const thresholdTime = new Date(Date.now() - OFFLINE_THRESHOLD_MS);
+    const offlineThresholdMs = (configEnv().DEVICE_HEARTBEAT_TTL_SEC || 180) * 1000;
+    const thresholdTime = new Date(Date.now() - offlineThresholdMs);
 
     const staleDevices = await this.repo.find({
-      where: {
-        status: EDeviceStatusEnum.ONLINE.code,
-        lastPingAt: LessThan(thresholdTime),
-        isDeleted: false,
-      },
+      where: [
+        {
+          status: EDeviceStatusEnum.ONLINE.code,
+          lastPingAt: LessThan(thresholdTime),
+          isDeleted: false,
+        },
+        {
+          status: EDeviceStatusEnum.ONLINE.code,
+          lastPingAt: IsNull(),
+          isDeleted: false,
+        },
+      ],
       select: {
         id: true,
         name: true,

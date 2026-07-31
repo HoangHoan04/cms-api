@@ -6,7 +6,7 @@ import {
 } from '@nestjs/common';
 import { JwtService } from '@nestjs/jwt';
 import { instanceToPlain } from 'class-transformer';
-import { FindOptionsWhere, ILike, In } from 'typeorm';
+import { FindOptionsWhere, ILike, In, MoreThan } from 'typeorm';
 import { v4 as uuidv4 } from 'uuid';
 import {
   EActionLogEnum,
@@ -92,7 +92,7 @@ export class DeviceService {
     private readonly socketService: SocketGatewayService,
   ) {}
 
-  async requestPairingCode(dto: RequestPairingCodeDto) {
+  async requestPairingCode(dto: RequestPairingCodeDto, clientIp?: string) {
     const ttlSec = configEnv().PAIRING_CODE_TTL_SEC || 300;
     let code = generateOtp(6);
     let exists = await this.pairingRepo.findOne({ where: { code } });
@@ -111,6 +111,9 @@ export class DeviceService {
     pairing.osType = dto.osType;
     pairing.status = EPairingStatusEnum.PENDING.code;
     pairing.expiresAt = expiresAt;
+    if (clientIp) {
+      pairing.ipAddress = clientIp;
+    }
 
     await this.pairingRepo.save(pairing);
 
@@ -430,6 +433,30 @@ export class DeviceService {
         accessToken,
         refreshToken,
       },
+    };
+  }
+
+  async discoverLocalDevices(clientIp: string) {
+    const thresholdTime = new Date();
+    const activePairings = await this.pairingRepo.find({
+      where: {
+        status: EPairingStatusEnum.PENDING.code,
+        expiresAt: MoreThan(thresholdTime),
+        ipAddress: clientIp,
+      },
+      select: {
+        id: true,
+        deviceHintCode: true,
+        osType: true,
+        expiresAt: true,
+        createdAt: true,
+      },
+      order: { createdAt: 'DESC' },
+    });
+
+    return {
+      message: 'Tìm thấy các thiết bị trong mạng local',
+      data: activePairings,
     };
   }
 
