@@ -82,6 +82,12 @@ export class MediaService {
           'VIDEO nên có duration (giây) > 0 để player chuyển cảnh đúng',
         );
       }
+      const ext = fileUrl ? this.extensionOf(fileUrl) : '';
+      if (ext && ext !== 'mp4' && ext !== 'webm') {
+        warnings.push(
+          'Khuyến nghị MP4 (H.264 + AAC, yuv420, faststart) để phát ổn định trên Android WebView',
+        );
+      }
     }
 
     return warnings;
