@@ -28,6 +28,7 @@ export class SocketGatewayService implements OnGatewayInit {
   setSocketConnect: Set<string> = new Set();
   userSockets: Map<string, Set<string>> = new Map();
   deviceSockets: Map<string, Set<string>> = new Map();
+  deviceHintSockets: Map<string, Set<string>> = new Map();
 
   afterInit(server: Socket) {
     return;
@@ -52,6 +53,14 @@ export class SocketGatewayService implements OnGatewayInit {
       
       // Update status to ONLINE immediately when device connects
       this.updateDeviceOnlineStatus(deviceId, true);
+    }
+
+    const deviceHintCode = client.handshake.query?.deviceHintCode as string;
+    if (deviceHintCode) {
+      if (!this.deviceHintSockets.has(deviceHintCode)) {
+        this.deviceHintSockets.set(deviceHintCode, new Set());
+      }
+      this.deviceHintSockets.get(deviceHintCode).add(client.id);
     }
   }
 
@@ -83,6 +92,14 @@ export class SocketGatewayService implements OnGatewayInit {
         }
       }
     }
+    for (const [hintCode, socketIds] of this.deviceHintSockets.entries()) {
+      if (socketIds.has(client.id)) {
+        socketIds.delete(client.id);
+        if (socketIds.size === 0) {
+          this.deviceHintSockets.delete(hintCode);
+        }
+      }
+    }
   }
 
   private async updateDeviceOnlineStatus(deviceId: string, isOnline: boolean) {
@@ -92,6 +109,11 @@ export class SocketGatewayService implements OnGatewayInit {
         where: { id: deviceId, isDeleted: false },
       });
       if (!device) return;
+
+      // DO NOT auto-activate pending activation devices when socket connects
+      if (isOnline && device.status === EDeviceStatusEnum.PENDING_ACTIVATION.code) {
+        return;
+      }
 
       const newStatus = isOnline
         ? EDeviceStatusEnum.ONLINE.code
@@ -128,6 +150,20 @@ export class SocketGatewayService implements OnGatewayInit {
     const socketIds = this.deviceSockets.get(deviceId);
     if (socketIds && socketIds.size > 0) {
       this.server.to([...socketIds]).emit('device:newCommand', command);
+    }
+  }
+
+  sendDevicePairedNotify(deviceHintCode: string, credentials: any) {
+    const socketIds = this.deviceHintSockets.get(deviceHintCode);
+    if (socketIds && socketIds.size > 0) {
+      this.server.to([...socketIds]).emit('device:paired', credentials);
+    }
+  }
+
+  sendDeviceActivatedNotify(deviceId: string) {
+    const socketIds = this.deviceSockets.get(deviceId);
+    if (socketIds && socketIds.size > 0) {
+      this.server.to([...socketIds]).emit('device:activated', { active: true });
     }
   }
 

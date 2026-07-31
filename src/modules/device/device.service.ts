@@ -94,6 +94,31 @@ export class DeviceService {
 
   async requestPairingCode(dto: RequestPairingCodeDto, clientIp?: string) {
     const ttlSec = configEnv().PAIRING_CODE_TTL_SEC || 300;
+
+    if (dto.deviceHintCode) {
+      const active = await this.pairingRepo.findOne({
+        where: {
+          deviceHintCode: dto.deviceHintCode,
+          status: EPairingStatusEnum.PENDING.code,
+          expiresAt: MoreThan(new Date()),
+        },
+      });
+      if (active) {
+        if (clientIp && active.ipAddress !== clientIp) {
+          active.ipAddress = clientIp;
+          await this.pairingRepo.save(active);
+        }
+        return {
+          message: 'Tái sử dụng mã pairing hiện tại',
+          data: {
+            code: active.code,
+            expiresAt: active.expiresAt,
+            ttlSec: Math.max(0, Math.floor((active.expiresAt.getTime() - Date.now()) / 1000)),
+          },
+        };
+      }
+    }
+
     let code = generateOtp(6);
     let exists = await this.pairingRepo.findOne({ where: { code } });
     let attempts = 0;
@@ -412,6 +437,19 @@ export class DeviceService {
     pairing.refreshToken = refreshToken;
     await this.pairingRepo.save(pairing);
 
+    try {
+      if (pairing.deviceHintCode) {
+        this.socketService.sendDevicePairedNotify(pairing.deviceHintCode, {
+          deviceId: device.id,
+          accessToken,
+          refreshToken,
+          tokenExpiresAt: cred.tokenExpiresAt,
+        });
+      }
+    } catch (socketErr) {
+      this.logger.error(`Không thể gửi sự kiện socket paired: ${(socketErr as Error).message}`);
+    }
+
     if (user) {
       const actionLogDto: ActionLogCreateDto = {
         functionId: device.id,
@@ -530,6 +568,10 @@ export class DeviceService {
     });
     if (!device) throw new NotFoundException('Không tìm thấy thiết bị');
 
+    if (device.status !== EDeviceStatusEnum.ONLINE.code) {
+      throw new BadRequestException('Thiết bị đang ngoại tuyến, không thể gửi lệnh từ xa');
+    }
+
     // Determine the correct command type based on current status
     const isOnline = device.status === EDeviceStatusEnum.ONLINE.code;
     const commandType = isOnline ? 'POWER_OFF' : 'POWER_ON';
@@ -581,6 +623,10 @@ export class DeviceService {
       where: { id: dto.deviceId, isDeleted: false },
     });
     if (!device) throw new NotFoundException('Không tìm thấy thiết bị');
+
+    if (device.status !== EDeviceStatusEnum.ONLINE.code) {
+      throw new BadRequestException('Thiết bị đang ngoại tuyến, không thể thực hiện lệnh từ xa');
+    }
 
     const cmd = new DeviceCommandEntity();
     cmd.id = uuidv4();
@@ -1017,6 +1063,12 @@ export class DeviceService {
       }, user);
     } catch (sendErr) {
       this.logger.error(`Không thể gửi lệnh SYNC tự động khi phê duyệt: ${(sendErr as Error).message}`);
+    }
+
+    try {
+      this.socketService.sendDeviceActivatedNotify(device.id);
+    } catch (socketErr) {
+      this.logger.error(`Không thể gửi sự kiện socket activated: ${(socketErr as Error).message}`);
     }
 
     const actionLogDto: ActionLogCreateDto = {
