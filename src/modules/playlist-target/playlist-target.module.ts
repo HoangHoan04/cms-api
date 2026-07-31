@@ -9,6 +9,7 @@ import {
 } from '~/repositories';
 import { TypeOrmExModule } from '~/typeorm';
 import { ActionLogModule } from '../action-log/action-log.module';
+import { SocketModule } from '../socket/socket.module';
 import { PlaylistTargetService } from './playlist-target.service';
 
 @Module({
@@ -22,6 +23,7 @@ import { PlaylistTargetService } from './playlist-target.service';
       DeviceGroupRepository,
     ]),
     ActionLogModule,
+    SocketModule,
   ],
   providers: [PlaylistTargetService],
   exports: [PlaylistTargetService],
