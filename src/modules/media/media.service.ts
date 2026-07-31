@@ -60,9 +60,7 @@ export class MediaService {
       );
     }
     if (fileSize != null && fileSize > WARN_MEDIA_BYTES) {
-      warnings.push(
-        `File > 50MB — có thể gây giật khi tải xuống thiết bị yếu`,
-      );
+      warnings.push(`File > 50MB — có thể gây giật khi tải xuống thiết bị yếu`);
     }
 
     if (fileType && fileUrl && fileType !== 'STREAM') {
