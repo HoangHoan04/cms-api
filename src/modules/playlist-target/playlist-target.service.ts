@@ -9,11 +9,13 @@ import { v4 as uuidv4 } from 'uuid';
 import {
   EActionLogEnum,
   EApprovalStatusEnum,
+  ECommandStatusEnum,
+  EDeviceStatusEnum,
   ERecurrenceTypeEnum,
   ETargetTypeEnum,
 } from '~/common/enums';
 import { IdDto, UserDto } from '~/dto';
-import { PlaylistTargetEntity } from '~/entities';
+import { DeviceCommandEntity, DeviceEntity, PlaylistTargetEntity } from '~/entities';
 import {
   BranchRepository,
   DeviceGroupRepository,
@@ -23,6 +25,7 @@ import {
   TimeSlotRepository,
 } from '~/repositories';
 import { ActionLogService } from '../action-log/action-log.service';
+import { SocketGatewayService } from '../socket/socket.service';
 import {
   CreatePlaylistTargetDto,
   ListPlaylistTargetDto,
@@ -40,7 +43,55 @@ export class PlaylistTargetService {
     private readonly branchRepo: BranchRepository,
     private readonly deviceGroupRepo: DeviceGroupRepository,
     private readonly actionLogService: ActionLogService,
+    private readonly socketService: SocketGatewayService,
   ) { }
+
+  private async notifyTargetDevices(target: PlaylistTargetEntity) {
+    let deviceIds: string[] = [];
+    if (target.targetType === ETargetTypeEnum.DEVICE.code && target.deviceId) {
+      deviceIds = [target.deviceId];
+    } else if (target.targetType === ETargetTypeEnum.BRANCH.code && target.branchId) {
+      const devices = await this.deviceRepo.find({
+        where: { branchId: target.branchId, isDeleted: false },
+        select: { id: true },
+      });
+      deviceIds = devices.map((d) => d.id);
+    } else if (target.targetType === ETargetTypeEnum.DEVICE_GROUP.code && target.deviceGroupId) {
+      const devices = await this.deviceRepo.find({
+        where: { groupId: target.deviceGroupId, isDeleted: false },
+        select: { id: true },
+      });
+      deviceIds = devices.map((d) => d.id);
+    }
+
+    for (const deviceId of deviceIds) {
+      try {
+        const device = await this.deviceRepo.findOne({
+          where: { id: deviceId, isDeleted: false },
+        });
+        if (device && device.status === EDeviceStatusEnum.ONLINE.code) {
+          const cmd = new DeviceCommandEntity();
+          cmd.id = uuidv4();
+          cmd.deviceId = deviceId;
+          cmd.commandType = 'SYNC';
+          cmd.payloadJson = null;
+          cmd.status = ECommandStatusEnum.PENDING.code;
+          cmd.createdAt = new Date();
+          
+          await this.targetRepo.manager.save(cmd);
+          await this.deviceRepo.manager.update(
+            DeviceEntity,
+            { id: deviceId },
+            { lastCommandType: 'SYNC', lastCommandAt: new Date() }
+          );
+          
+          this.socketService.sendNewCommandNotify(device.id, cmd);
+        }
+      } catch (err) {
+        console.error('Failed to notify device on target change:', err);
+      }
+    }
+  }
 
   private validateDateRange(startDate: string, endDate: string): void {
     const start = new Date(startDate);
@@ -235,6 +286,7 @@ export class PlaylistTargetService {
       newValue: instanceToPlain(saved),
     });
 
+    await this.notifyTargetDevices(saved);
     return { message: 'Tạo lịch phát thành công', data: saved };
   }
 
@@ -309,6 +361,7 @@ export class PlaylistTargetService {
       newValue: instanceToPlain(saved),
     });
 
+    await this.notifyTargetDevices(saved);
     return { message: 'Cập nhật lịch phát thành công', data: saved };
   }
 
@@ -330,6 +383,7 @@ export class PlaylistTargetService {
       newValue: null,
     });
 
+    await this.notifyTargetDevices(target);
     return { message: 'Xóa lịch phát thành công' };
   }
 
@@ -406,6 +460,7 @@ export class PlaylistTargetService {
       newValue: instanceToPlain(saved),
     });
 
+    await this.notifyTargetDevices(saved);
     return { message: 'Cập nhật trạng thái thành công', data: saved };
   }
 }
