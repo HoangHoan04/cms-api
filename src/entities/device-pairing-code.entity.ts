@@ -22,6 +22,10 @@ export class DevicePairingCodeEntity extends BaseEntity {
   @Column({ type: 'varchar', length: 100, nullable: true })
   osType?: string;
 
+  @ApiProperty({ description: 'Địa chỉ IP của Player khi xin mã' })
+  @Column({ type: 'varchar', length: 45, nullable: true, name: 'ipAddress' })
+  ipAddress?: string;
+
   @ApiProperty({ description: 'ID chi nhánh' })
   @Column({ type: 'uuid', nullable: true })
   branchId?: string;

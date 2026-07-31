@@ -1,3 +1,4 @@
+import { Inject, Injectable } from '@nestjs/common';
 import {
   OnGatewayInit,
   SubscribeMessage,
@@ -5,15 +6,24 @@ import {
   WebSocketServer,
 } from '@nestjs/websockets';
 import { Socket } from 'socket.io';
+import { DataSource } from 'typeorm';
+import { DATA_SOURCE } from '~/common/constants/typeorm';
+import { EDeviceStatusEnum } from '~/common/enums';
+import { DeviceEntity } from '~/entities';
 
 @WebSocketGateway({
   cors: {
     origin: '*',
   },
 })
+@Injectable()
 export class SocketGatewayService implements OnGatewayInit {
   @WebSocketServer()
   server: Socket;
+
+  constructor(
+    @Inject(DATA_SOURCE) private readonly dataSource: DataSource,
+  ) {}
 
   setSocketConnect: Set<string> = new Set();
   userSockets: Map<string, Set<string>> = new Map();
@@ -39,6 +49,9 @@ export class SocketGatewayService implements OnGatewayInit {
         this.deviceSockets.set(deviceId, new Set());
       }
       this.deviceSockets.get(deviceId).add(client.id);
+      
+      // Update status to ONLINE immediately when device connects
+      this.updateDeviceOnlineStatus(deviceId, true);
     }
   }
 
@@ -64,8 +77,50 @@ export class SocketGatewayService implements OnGatewayInit {
         socketIds.delete(client.id);
         if (socketIds.size === 0) {
           this.deviceSockets.delete(deviceId);
+          
+          // Update status to OFFLINE immediately when all socket connections are closed
+          this.updateDeviceOnlineStatus(deviceId, false);
         }
       }
+    }
+  }
+
+  private async updateDeviceOnlineStatus(deviceId: string, isOnline: boolean) {
+    try {
+      const deviceRepo = this.dataSource.getRepository(DeviceEntity);
+      const device = await deviceRepo.findOne({
+        where: { id: deviceId, isDeleted: false },
+      });
+      if (!device) return;
+
+      const newStatus = isOnline
+        ? EDeviceStatusEnum.ONLINE.code
+        : EDeviceStatusEnum.OFFLINE.code;
+
+      if (device.status !== newStatus) {
+        const now = new Date();
+        const updatePayload: Record<string, any> = {
+          status: newStatus,
+          updatedAt: now,
+        };
+        if (isOnline) {
+          updatePayload.lastPingAt = now;
+          updatePayload.lastLoginAt = now;
+        }
+
+        await deviceRepo.update({ id: deviceId }, updatePayload);
+
+        this.sendDeviceStatusUpdate({
+          deviceId,
+          deviceName: device.name || device.deviceCode,
+          status: newStatus,
+        });
+      }
+    } catch (err) {
+      console.error(
+        `[SocketGatewayService] Loi khi cap nhat trang thai thiet bi ${deviceId}:`,
+        err,
+      );
     }
   }
 

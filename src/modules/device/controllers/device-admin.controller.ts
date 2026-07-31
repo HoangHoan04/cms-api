@@ -1,4 +1,4 @@
-import { Body, Param, UseGuards } from '@nestjs/common';
+import { Body, Param, Req, UseGuards } from '@nestjs/common';
 import { ApiBearerAuth, ApiOperation, ApiTags } from '@nestjs/swagger';
 import { JwtAuthGuard } from '~/common/guards';
 import { CurrentUser, DefController, DefGet, DefPost } from '~/core/decorator';
@@ -17,6 +17,17 @@ import {
 @UseGuards(JwtAuthGuard)
 export class DeviceAdminController {
   constructor(private readonly service: DeviceService) { }
+
+  @ApiOperation({ summary: 'Dò tìm thiết bị local cùng mạng Wi-Fi' })
+  @DefGet('discover-local')
+  async discoverLocal(@Req() req: any) {
+    const clientIp =
+      req.headers['x-forwarded-for']?.split(',')[0]?.trim() ||
+      req.ip ||
+      req.connection?.remoteAddress ||
+      '';
+    return await this.service.discoverLocalDevices(clientIp);
+  }
 
   @ApiOperation({ summary: 'Kết nối (pair) thiết bị bằng mã' })
   @DefPost('pair')

@@ -27,8 +27,13 @@ export class DevicePlayerController {
 
   @ApiOperation({ summary: 'Player yêu cầu mã pairing' })
   @DefPost('pairing/request')
-  async requestPairingCode(@Body() data: RequestPairingCodeDto) {
-    return await this.service.requestPairingCode(data);
+  async requestPairingCode(@Body() data: RequestPairingCodeDto, @Req() req: any) {
+    const clientIp =
+      req.headers['x-forwarded-for']?.split(',')[0]?.trim() ||
+      req.ip ||
+      req.connection?.remoteAddress ||
+      '';
+    return await this.service.requestPairingCode(data, clientIp);
   }
 
   @ApiOperation({ summary: 'Player poll trạng thái pairing' })
