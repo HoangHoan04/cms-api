@@ -240,12 +240,17 @@ export class ContentSyncReportDto {
   @ApiProperty({ description: 'Checksum local', required: false })
   @IsOptional()
   @IsString()
-  @MaxLength(64)
+  @MaxLength(128)
   localChecksum?: string;
 
-  @ApiProperty({ description: 'Lý do lỗi nếu thất bại', required: false })
+  @ApiProperty({
+    description:
+      'Lý do lỗi chuẩn hóa (DOWNLOAD_FAILED, SKIPPED_OFFLINE, LOCAL_READ_ERROR, …)',
+    required: false,
+  })
   @IsOptional()
   @IsString()
+  @MaxLength(500)
   failedReason?: string;
 }
 

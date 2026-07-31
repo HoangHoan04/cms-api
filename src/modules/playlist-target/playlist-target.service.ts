@@ -14,6 +14,7 @@ import {
   ERecurrenceTypeEnum,
   ETargetTypeEnum,
 } from '~/common/enums';
+import { timeWindowsOverlap } from '~/common/helpers/playlist-target.helper';
 import { IdDto, UserDto } from '~/dto';
 import { DeviceCommandEntity, DeviceEntity, PlaylistTargetEntity } from '~/entities';
 import {
@@ -25,6 +26,7 @@ import {
   TimeSlotRepository,
 } from '~/repositories';
 import { ActionLogService } from '../action-log/action-log.service';
+import { ResolveContentCacheService } from '~/common/services/resolve-content-cache.service';
 import { SocketGatewayService } from '../socket/socket.service';
 import {
   CreatePlaylistTargetDto,
@@ -32,6 +34,7 @@ import {
   TogglePlaylistTargetStatusDto,
   UpdatePlaylistTargetDto,
 } from './dto';
+import dayjs from 'dayjs';
 
 @Injectable()
 export class PlaylistTargetService {
@@ -44,25 +47,33 @@ export class PlaylistTargetService {
     private readonly deviceGroupRepo: DeviceGroupRepository,
     private readonly actionLogService: ActionLogService,
     private readonly socketService: SocketGatewayService,
+    private readonly resolveContentCache: ResolveContentCacheService,
   ) { }
 
-  private async notifyTargetDevices(target: PlaylistTargetEntity) {
-    let deviceIds: string[] = [];
+  private async resolveTargetDeviceIds(target: PlaylistTargetEntity): Promise<string[]> {
     if (target.targetType === ETargetTypeEnum.DEVICE.code && target.deviceId) {
-      deviceIds = [target.deviceId];
-    } else if (target.targetType === ETargetTypeEnum.BRANCH.code && target.branchId) {
+      return [target.deviceId];
+    }
+    if (target.targetType === ETargetTypeEnum.BRANCH.code && target.branchId) {
       const devices = await this.deviceRepo.find({
         where: { branchId: target.branchId, isDeleted: false },
         select: { id: true },
       });
-      deviceIds = devices.map((d) => d.id);
-    } else if (target.targetType === ETargetTypeEnum.DEVICE_GROUP.code && target.deviceGroupId) {
+      return devices.map((d) => d.id);
+    }
+    if (target.targetType === ETargetTypeEnum.DEVICE_GROUP.code && target.deviceGroupId) {
       const devices = await this.deviceRepo.find({
         where: { groupId: target.deviceGroupId, isDeleted: false },
         select: { id: true },
       });
-      deviceIds = devices.map((d) => d.id);
+      return devices.map((d) => d.id);
     }
+    return [];
+  }
+
+  private async notifyTargetDevices(target: PlaylistTargetEntity) {
+    const deviceIds = await this.resolveTargetDeviceIds(target);
+    await this.resolveContentCache.invalidateDevices(deviceIds);
 
     for (const deviceId of deviceIds) {
       try {
@@ -233,6 +244,78 @@ export class PlaylistTargetService {
     if (!timeSlot) throw new NotFoundException('Không tìm thấy khung giờ phát');
   }
 
+  /**
+   * Soft conflict detection: overlapping date range + timeslot on same target scope.
+   * Does not block create/update — returns warning strings for admin UI.
+   */
+  private async detectScheduleConflicts(
+    target: PlaylistTargetEntity,
+    excludeId?: string,
+  ): Promise<string[]> {
+    const whereClause: any = {
+      targetType: target.targetType,
+      isActive: true,
+      isDeleted: false,
+    };
+    if (target.targetType === ETargetTypeEnum.DEVICE.code) {
+      whereClause.deviceId = target.deviceId;
+    } else if (target.targetType === ETargetTypeEnum.BRANCH.code) {
+      whereClause.branchId = target.branchId;
+    } else if (target.targetType === ETargetTypeEnum.DEVICE_GROUP.code) {
+      whereClause.deviceGroupId = target.deviceGroupId;
+    }
+
+    const others = await this.targetRepo.find({
+      where: whereClause,
+      relations: { timeSlot: true, playlist: true },
+    });
+
+    const warnings: string[] = [];
+    const startA = dayjs(target.startDate).startOf('day');
+    const endA = dayjs(target.endDate).endOf('day');
+
+    for (const other of others) {
+      if (excludeId && other.id === excludeId) continue;
+      if (other.id === target.id) continue;
+
+      const startB = dayjs(other.startDate).startOf('day');
+      const endB = dayjs(other.endDate).endOf('day');
+      const datesOverlap = startA.isBefore(endB) && startB.isBefore(endA);
+      if (!datesOverlap) continue;
+
+      const slotA = target.timeSlotId
+        ? await this.timeSlotRepo.findOne({ where: { id: target.timeSlotId } })
+        : null;
+      const slotB = other.timeSlot;
+
+      if (!slotA && !slotB) {
+        warnings.push(
+          `Trùng lịch cả ngày với target ${other.id} (playlist: ${other.playlist?.name || other.playlistId}, priority ${other.priority})`,
+        );
+        continue;
+      }
+      if (!slotA || !slotB) {
+        warnings.push(
+          `Có thể trùng khung giờ với target ${other.id} (một bên cả ngày, priority ${other.priority})`,
+        );
+        continue;
+      }
+
+      const aStart = dayjs(slotA.startTime).format('HH:mm:ss');
+      const aEnd = dayjs(slotA.endTime).format('HH:mm:ss');
+      const bStart = dayjs(slotB.startTime).format('HH:mm:ss');
+      const bEnd = dayjs(slotB.endTime).format('HH:mm:ss');
+
+      if (timeWindowsOverlap(aStart, aEnd, bStart, bEnd)) {
+        warnings.push(
+          `Trùng timeslot với target ${other.id} (${slotB.name || 'khung giờ'}, playlist: ${other.playlist?.name || other.playlistId}, priority ${other.priority}). Số priority nhỏ hơn sẽ thắng.`,
+        );
+      }
+    }
+
+    return warnings;
+  }
+
   async create(user: UserDto, dto: CreatePlaylistTargetDto) {
     await this.validateApprovedPlaylist(dto.playlistId, user.companyId);
     await this.validateTargetRef(dto);
@@ -287,7 +370,12 @@ export class PlaylistTargetService {
     });
 
     await this.notifyTargetDevices(saved);
-    return { message: 'Tạo lịch phát thành công', data: saved };
+    const warnings = await this.detectScheduleConflicts(saved, saved.id);
+    return {
+      message: 'Tạo lịch phát thành công',
+      data: saved,
+      warnings,
+    };
   }
 
   async update(user: UserDto, dto: UpdatePlaylistTargetDto) {
@@ -362,7 +450,12 @@ export class PlaylistTargetService {
     });
 
     await this.notifyTargetDevices(saved);
-    return { message: 'Cập nhật lịch phát thành công', data: saved };
+    const warnings = await this.detectScheduleConflicts(saved, saved.id);
+    return {
+      message: 'Cập nhật lịch phát thành công',
+      data: saved,
+      warnings,
+    };
   }
 
   async delete(user: UserDto, data: IdDto) {
@@ -370,7 +463,9 @@ export class PlaylistTargetService {
     if (!target) throw new NotFoundException('Không tìm thấy lịch phát');
 
     await this.validateApprovedPlaylist(target.playlistId, user.companyId);
+    const deviceIds = await this.resolveTargetDeviceIds(target);
     await this.targetRepo.remove(target);
+    await this.resolveContentCache.invalidateDevices(deviceIds);
 
     await this.actionLogService.create({
       functionId: target.playlistId,

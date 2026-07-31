@@ -1,5 +1,14 @@
-import { Body, Param, Req, UseGuards } from '@nestjs/common';
+import { createHash } from 'crypto';
+import {
+  Body,
+  Headers,
+  Param,
+  Req,
+  Res,
+  UseGuards,
+} from '@nestjs/common';
 import { ApiBearerAuth, ApiOperation, ApiTags } from '@nestjs/swagger';
+import type { Request, Response } from 'express';
 import { DeviceAuthGuard } from '~/common/guards';
 import {
   CurrentDevice,
@@ -89,8 +98,26 @@ export class DevicePlayerController {
   @ApiBearerAuth()
   @UseGuards(DeviceAuthGuard)
   @DefGet('resolve-content/:deviceId')
-  async resolveContent(@CurrentDevice() device: DeviceEntity) {
-    return await this.service.resolveContent(device);
+  async resolveContent(
+    @CurrentDevice() device: DeviceEntity,
+    @Req() req: Request,
+    @Res({ passthrough: true }) res: Response,
+    @Headers('if-none-match') ifNoneMatch?: string,
+  ) {
+    const result = await this.service.resolveContent(device);
+    const payload = JSON.stringify(result?.data ?? result);
+    const etag = `"${createHash('sha1').update(payload).digest('hex')}"`;
+
+    res.setHeader('ETag', etag);
+    res.setHeader('Cache-Control', 'private, max-age=30');
+
+    const clientTag = ifNoneMatch || req.headers['if-none-match'];
+    if (clientTag && clientTag === etag) {
+      res.status(304);
+      return;
+    }
+
+    return result;
   }
 
   @ApiOperation({ summary: 'Báo cáo trạng thái đồng bộ media' })
@@ -126,19 +153,23 @@ export class DevicePlayerController {
     return await this.service.saveScreenshot(device, data);
   }
 
-  @ApiOperation({ summary: 'Player điều chỉnh vị trí/độ ưu tiên của PlaylistTarget' })
+  @ApiOperation({ summary: 'Player di chuyển playlist target' })
   @ApiBearerAuth()
   @UseGuards(DeviceAuthGuard)
   @DefPost('playlist-target/:targetId/move')
   async movePlaylistTarget(
     @Param('targetId') targetId: string,
-    @Body() body: { action: 'up' | 'down' | 'top' | 'bottom' },
+    @Body() data: { action: 'up' | 'down' | 'top' | 'bottom' },
     @CurrentDevice() device: DeviceEntity,
   ) {
-    return await this.service.movePlaylistTarget(device, targetId, body.action);
+    return await this.service.movePlaylistTarget(
+      device,
+      targetId,
+      data.action,
+    );
   }
 
-  @ApiOperation({ summary: 'Player xóa gán PlaylistTarget khỏi thiết bị' })
+  @ApiOperation({ summary: 'Player xóa playlist target' })
   @ApiBearerAuth()
   @UseGuards(DeviceAuthGuard)
   @DefDelete('playlist-target/:targetId')

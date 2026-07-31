@@ -18,6 +18,7 @@ import { TypeOrmExModule } from '~/typeorm';
 import { ActionLogModule } from '../action-log/action-log.module';
 import { SocketModule } from '../socket/socket.module';
 import { UploadFileModule } from '../upload-file/upload-file.module';
+import { ResolveContentCacheService } from '~/common/services/resolve-content-cache.service';
 import { DeviceCronService } from './device-cron.service';
 import { DeviceService } from './device.service';
 
@@ -42,8 +43,8 @@ import { DeviceService } from './device.service';
     UploadFileModule,
     SocketModule,
   ],
-  providers: [DeviceService, DeviceCronService],
-  exports: [DeviceService],
+  providers: [DeviceService, DeviceCronService, ResolveContentCacheService],
+  exports: [DeviceService, ResolveContentCacheService],
 })
 export class DeviceModule {}
 

@@ -19,9 +19,11 @@ import {
 } from '~/common/enums';
 import {
   getDeviceTimezone,
+  getTimeSlotEndAt,
   isPlaylistTargetActive,
   targetMatchesDevice,
 } from '~/common/helpers/playlist-target.helper';
+import { ResolveContentCacheService } from '~/common/services/resolve-content-cache.service';
 import { configEnv } from '~/config/env';
 import SecurityHelper from '~/core/helpers/security.helper';
 import { IdDto, PaginationDto, UserDto } from '~/dto';
@@ -90,6 +92,7 @@ export class DeviceService {
     private readonly jwtService: JwtService,
     private readonly uploadFileService: UploadFileService,
     private readonly socketService: SocketGatewayService,
+    private readonly resolveContentCache: ResolveContentCacheService,
   ) {}
 
   async requestPairingCode(dto: RequestPairingCodeDto, clientIp?: string) {
@@ -813,6 +816,21 @@ export class DeviceService {
   }
 
   async resolveContent(device: DeviceEntity) {
+    const cached = await this.resolveContentCache.get<any>(device.id);
+    if (cached) {
+      return cached;
+    }
+
+    const result = await this.resolveContentUncached(device);
+    await this.resolveContentCache.set(device.id, result);
+    return result;
+  }
+
+  async invalidateResolveContentCache(deviceIds: string[]) {
+    await this.resolveContentCache.invalidateDevices(deviceIds);
+  }
+
+  private async resolveContentUncached(device: DeviceEntity) {
     const branch = device.branchId
       ? await this.branchRepo.findOne({ where: { id: device.branchId } })
       : null;
@@ -856,6 +874,7 @@ export class DeviceService {
         data: {
           type: 'EMERGENCY',
           emergency: activeEmergency,
+          validUntil: activeEmergency.expiresAt,
         },
       };
     }
@@ -896,18 +915,30 @@ export class DeviceService {
     );
 
     if (validTargets.length === 0) {
-      return { message: 'Thành công', data: { type: 'NONE' } };
+      const validUntil = new Date(now.getTime() + 60_000).toISOString();
+      return {
+        message: 'Thành công',
+        data: { type: 'NONE', validUntil },
+      };
     }
 
+    // Lower priority number wins (1 = highest priority)
     validTargets.sort(
       (a, b) =>
         a.priority - b.priority ||
         a.createdAt.getTime() - b.createdAt.getTime(),
     );
 
-    const playlist = validTargets[0].playlist;
+    const winner = validTargets[0];
+    const playlist = winner.playlist;
     if (!playlist) {
-      return { message: 'Thành công', data: { type: 'NONE' } };
+      return {
+        message: 'Thành công',
+        data: {
+          type: 'NONE',
+          validUntil: new Date(now.getTime() + 60_000).toISOString(),
+        },
+      };
     }
 
     const sortedTargets = [...targets].sort(
@@ -927,13 +958,28 @@ export class DeviceService {
       endDate: t.endDate,
     }));
 
-    return this.buildPlaylistResponse(device, playlist, queue);
+    let validUntil: string | undefined;
+    if (winner.timeSlot?.endTime) {
+      const endAt = getTimeSlotEndAt(
+        now,
+        winner.timeSlot.startTime,
+        winner.timeSlot.endTime,
+        timezone,
+      );
+      if (endAt) validUntil = endAt.toISOString();
+    }
+    if (!validUntil) {
+      validUntil = new Date(now.getTime() + 90_000).toISOString();
+    }
+
+    return this.buildPlaylistResponse(device, playlist, queue, validUntil);
   }
 
   private buildPlaylistResponse(
     device: DeviceEntity,
     playlist: any,
     queue?: any[],
+    validUntil?: string,
   ) {
     const items = (playlist.playlistItems || [])
       .filter(
@@ -972,9 +1018,11 @@ export class DeviceService {
           layoutId: playlist.layoutId,
           name: playlist.name,
           approvalStatus: playlist.approvalStatus,
+          updatedAt: playlist.updatedAt ?? null,
           items,
         },
         queue: queue || [],
+        validUntil: validUntil || null,
       },
     };
   }

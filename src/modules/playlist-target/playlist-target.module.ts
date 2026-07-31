@@ -8,6 +8,7 @@ import {
   TimeSlotRepository,
 } from '~/repositories';
 import { TypeOrmExModule } from '~/typeorm';
+import { ResolveContentCacheService } from '~/common/services/resolve-content-cache.service';
 import { ActionLogModule } from '../action-log/action-log.module';
 import { SocketModule } from '../socket/socket.module';
 import { PlaylistTargetService } from './playlist-target.service';
@@ -25,7 +26,7 @@ import { PlaylistTargetService } from './playlist-target.service';
     ActionLogModule,
     SocketModule,
   ],
-  providers: [PlaylistTargetService],
+  providers: [PlaylistTargetService, ResolveContentCacheService],
   exports: [PlaylistTargetService],
 })
 export class PlaylistTargetModule {}
