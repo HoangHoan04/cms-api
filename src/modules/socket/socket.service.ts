@@ -86,9 +86,6 @@ export class SocketGatewayService implements OnGatewayInit {
         socketIds.delete(client.id);
         if (socketIds.size === 0) {
           this.deviceSockets.delete(deviceId);
-          
-          // Update status to OFFLINE immediately when all socket connections are closed
-          this.updateDeviceOnlineStatus(deviceId, false);
         }
       }
     }
