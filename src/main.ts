@@ -1,11 +1,11 @@
 import { ClassSerializerInterceptor, INestApplication } from '@nestjs/common';
 import { NestFactory, Reflector } from '@nestjs/core';
+import { NestExpressApplication } from '@nestjs/platform-express';
 import { DocumentBuilder, SwaggerModule } from '@nestjs/swagger';
 import * as bodyParser from 'body-parser';
 import { getFromContainer, MetadataStorage } from 'class-validator';
 import { validationMetadatasToSchemas } from 'class-validator-jsonschema';
 import * as dotenv from 'dotenv';
-import { SchemasObject } from 'node_modules/@nestjs/swagger/dist/interfaces/open-api-spec.interface';
 import {
   addTransactionalDataSource,
   initializeTransactionalContext,
@@ -51,19 +51,15 @@ const configSwagger = (app: INestApplication) => {
   const schemasBinding = validationMetadatasToSchemas(metadatas) || {};
 
   Object.keys(schemasBinding).forEach((key) => {
-    const value = schemasBinding[key] as SchemasObject;
+    const value = schemasBinding[key];
     if (!targetSchemas[key]) {
-      Object.assign(targetSchemas, {
-        key: value,
-      });
+      targetSchemas[key] = value as (typeof targetSchemas)[string];
     } else {
-      const targetValue = targetSchemas[key] as SchemasObject;
-
-      Object.assign(targetValue.properties, value.properties);
-      targetValue.required = value.required;
-      Object.assign(targetSchemas, {
-        key: targetValue,
-      });
+      const targetValue = targetSchemas[key];
+      if ('properties' in targetValue && targetValue.properties) {
+        Object.assign(targetValue.properties, value.properties);
+        targetValue.required = value.required;
+      }
     }
   });
   document.components.schemas = Object.assign({}, targetSchemas);
@@ -72,7 +68,7 @@ const configSwagger = (app: INestApplication) => {
 
 const bootstrap = async () => {
   initializeTransactionalContext();
-  const app = await NestFactory.create(AppModule, {
+  const app = await NestFactory.create<NestExpressApplication>(AppModule, {
     cors: { origin: '*' },
   });
   const port = process.env.PORT || 3000;
@@ -93,6 +89,8 @@ const bootstrap = async () => {
   addTransactionalDataSource(dataSource);
 
   app.use(bodyParser.json({ limit: '100mb' }));
+
+  app.set('trust proxy', true);
 
   configSwagger(app);
 

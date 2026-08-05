@@ -48,6 +48,51 @@ export class UserTokenEntity extends BaseEntity {
   @Column({ type: 'text', nullable: true })
   note?: string;
 
+  @Column({ type: 'text', nullable: true })
+  userAgent?: string;
+
+  @Column({ type: 'varchar', length: 50, nullable: true })
+  browser?: string;
+
+  @Column({ type: 'varchar', length: 50, nullable: true })
+  browserVersion?: string;
+
+  @Column({ type: 'varchar', length: 50, nullable: true })
+  osVersion?: string;
+
+  @Column({ type: 'varchar', length: 30, nullable: true })
+  deviceType?: string;
+
+  @Column({ type: 'varchar', length: 100, nullable: true })
+  country?: string;
+
+  @Column({ type: 'varchar', length: 10, nullable: true })
+  countryCode?: string;
+
+  @Column({ type: 'varchar', length: 100, nullable: true })
+  region?: string;
+
+  @Column({ type: 'varchar', length: 100, nullable: true })
+  city?: string;
+
+  @Column({ type: 'decimal', precision: 10, scale: 7, nullable: true })
+  latitude?: number;
+
+  @Column({ type: 'decimal', precision: 10, scale: 7, nullable: true })
+  longitude?: number;
+
+  @Column({ type: 'varchar', length: 100, nullable: true })
+  timezone?: string;
+
+  @Column({ type: 'varchar', length: 255, nullable: true })
+  isp?: string;
+
+  @Column({ type: 'text', nullable: true })
+  loginLocation?: string;
+
+  @Column({ type: 'timestamptz', nullable: true })
+  lastActiveAt?: Date;
+
   @ManyToOne(() => UserEntity, (user) => user.userTokens, {
     onDelete: 'CASCADE',
   })

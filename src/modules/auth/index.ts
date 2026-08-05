@@ -1,9 +1,11 @@
 import { MiddlewareConsumer, NestModule } from '@nestjs/common';
 import { JwtModule } from '@nestjs/jwt';
 import { PassportModule } from '@nestjs/passport';
+import { SessionManagerGuard } from '~/common/guards';
 import { configEnv } from '~/config/env';
 import { ChildModule } from '~/core/decorator';
 import {
+  BlockedDeviceRepository,
   DeviceRepository,
   UserRepository,
   UserTokenRepository,
@@ -22,9 +24,15 @@ const { JWT_EXPIRY, JWT_SECRET } = configEnv();
     AuthPlayerService,
     JwtStrategy,
     DeviceJwtStrategy,
+    SessionManagerGuard,
   ],
   controllers: [],
-  exports: [AuthAdminService, AuthPlayerService],
+  exports: [
+    AuthAdminService,
+    AuthPlayerService,
+    SessionManagerGuard,
+    JwtModule,
+  ],
   imports: [
     PassportModule.register({ defaultStrategy: 'jwt' }),
     JwtModule.register({
@@ -34,6 +42,7 @@ const { JWT_EXPIRY, JWT_SECRET } = configEnv();
     TypeOrmExModule.forCustomRepository([
       UserRepository,
       UserTokenRepository,
+      BlockedDeviceRepository,
       DeviceRepository,
     ]),
   ],
