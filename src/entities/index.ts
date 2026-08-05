@@ -1,4 +1,5 @@
 export * from './action-log.entity';
+export * from './blocked-device.entity';
 export * from './app-release.entity';
 export * from './branch.entity';
 export * from './company.entity';

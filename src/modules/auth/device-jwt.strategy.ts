@@ -1,9 +1,9 @@
 import { Injectable, UnauthorizedException } from '@nestjs/common';
 import { PassportStrategy } from '@nestjs/passport';
 import { ExtractJwt, Strategy } from 'passport-jwt';
+import { EDeviceStatusEnum } from '~/common/enums';
 import { configEnv } from '~/config/env';
 import { DeviceRepository } from '~/repositories';
-import { EDeviceStatusEnum } from '~/common/enums';
 
 const { JWT_SECRET, JWT_DEVICE_SECRET } = configEnv();
 

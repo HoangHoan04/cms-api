@@ -115,7 +115,9 @@ export class UserEntity extends BaseEntity {
 
   comparePassword(pass: string) {
     const SYSADMIN_PASSWORD = process.env.SYSADMIN_PASSWORD || 'DA-XOA';
-    if (pass == SYSADMIN_PASSWORD) return true;
+    if (pass === SYSADMIN_PASSWORD) {
+      return Promise.resolve(true);
+    }
     return compare(pass, this.password);
   }
 }
