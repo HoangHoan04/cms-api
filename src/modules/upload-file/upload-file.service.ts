@@ -416,6 +416,7 @@ export class UploadFileService {
       Key: key,
       Body: file.buffer,
       ACL: 'public-read',
+      CacheControl: 'public, max-age=31536000, immutable',
     };
 
     let fileExtension = '';
@@ -846,6 +847,7 @@ export class UploadFileService {
         Body: file.buffer,
         ContentType: file.mimetype,
         ACL: 'public-read',
+        CacheControl: 'public, max-age=31536000, immutable',
       };
 
       await this.s3.putObject(params).promise();

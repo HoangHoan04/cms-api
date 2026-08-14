@@ -1,4 +1,3 @@
-import { createHash } from 'crypto';
 import {
   Body,
   Headers,
@@ -104,9 +103,9 @@ export class DevicePlayerController {
     @Res({ passthrough: true }) res: Response,
     @Headers('if-none-match') ifNoneMatch?: string,
   ) {
-    const result = await this.service.resolveContent(device);
-    const payload = JSON.stringify(result?.data ?? result);
-    const etag = `"${createHash('sha1').update(payload).digest('hex')}"`;
+    const boxed = await this.service.resolveContent(device);
+    const etag = boxed.etag;
+    const result = boxed.value;
 
     res.setHeader('ETag', etag);
     res.setHeader('Cache-Control', 'private, max-age=30');
