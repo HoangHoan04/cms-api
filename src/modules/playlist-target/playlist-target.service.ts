@@ -106,6 +106,7 @@ export class PlaylistTargetService {
           );
 
           this.socketService.sendNewCommandNotify(device.id, cmd);
+          this.socketService.sendContentChanged(deviceId);
         }
       } catch (err) {
         console.error('Failed to notify device on target change:', err);

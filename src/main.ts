@@ -88,7 +88,14 @@ const bootstrap = async () => {
 
   addTransactionalDataSource(dataSource);
 
-  app.use(bodyParser.json({ limit: '100mb' }));
+  app.use(bodyParser.json({ limit: '20mb' }));
+  try {
+    // eslint-disable-next-line @typescript-eslint/no-require-imports
+    const compression = require('compression');
+    app.use(compression());
+  } catch {
+    console.warn('Gói compression chưa cài — JSON sẽ không gzip ở app layer');
+  }
 
   app.set('trust proxy', true);
 

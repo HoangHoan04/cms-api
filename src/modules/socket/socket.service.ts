@@ -148,6 +148,16 @@ export class SocketGatewayService implements OnGatewayInit {
     }
   }
 
+  sendContentChanged(deviceId: string) {
+    const socketIds = this.deviceSockets.get(deviceId);
+    if (socketIds && socketIds.size > 0) {
+      this.server.to([...socketIds]).emit('device:contentChanged', {
+        deviceId,
+        at: Date.now(),
+      });
+    }
+  }
+
   sendDevicePairedNotify(deviceHintCode: string, credentials: any) {
     const socketIds = this.deviceHintSockets.get(deviceHintCode);
     if (socketIds && socketIds.size > 0) {

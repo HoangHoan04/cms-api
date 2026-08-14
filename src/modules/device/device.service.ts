@@ -331,12 +331,15 @@ export class DeviceService {
   }
 
   async saveScreenshot(device: DeviceEntity, dto: UploadScreenshotDto) {
+    const mimeMatch = dto.imageBase64.match(/^data:(image\/[\w+.-]+);base64,/);
+    const mime = mimeMatch?.[1] || 'image/jpeg';
+    const ext = mime.includes('png') ? 'png' : 'jpg';
     const base64 = dto.imageBase64.replace(/^data:image\/\w+;base64,/, '');
     const buffer = Buffer.from(base64, 'base64');
     const file = {
       buffer,
-      originalname: `screenshot-${device.id}-${Date.now()}.png`,
-      mimetype: 'image/png',
+      originalname: `screenshot-${device.id}-${Date.now()}.${ext}`,
+      mimetype: mime,
       size: buffer.length,
     } as Express.Multer.File;
 
@@ -711,7 +714,17 @@ export class DeviceService {
     hb.networkType = dto.networkType ?? undefined;
     hb.createdAt = new Date();
 
-    await this.heartbeatRepo.save(hb);
+    const recent = await this.heartbeatRepo.findOne({
+      where: { deviceId: device.id },
+      order: { createdAt: 'DESC' },
+    });
+    const sampledMs = 5 * 60_000;
+    if (
+      !recent ||
+      Date.now() - new Date(recent.createdAt).getTime() >= sampledMs
+    ) {
+      await this.heartbeatRepo.save(hb);
+    }
 
     const now = new Date();
     const updatePayload: Record<string, any> = {
@@ -823,14 +836,13 @@ export class DeviceService {
   }
 
   async resolveContent(device: DeviceEntity) {
-    const cached = await this.resolveContentCache.get<any>(device.id);
-    if (cached) {
-      return cached;
-    }
+    const cached = await this.resolveContentCache.getBoxed(device.id);
+    if (cached) return cached;
 
     const result = await this.resolveContentUncached(device);
-    await this.resolveContentCache.set(device.id, result);
-    return result;
+    const boxed = this.resolveContentCache.box(result);
+    await this.resolveContentCache.set(device.id, boxed);
+    return boxed;
   }
 
   async invalidateResolveContentCache(deviceIds: string[]) {
@@ -953,12 +965,10 @@ export class DeviceService {
         a.createdAt.getTime() - b.createdAt.getTime(),
     );
 
-    const queue = sortedTargets.map((t) => ({
+    const queue = sortedTargets.slice(0, 8).map((t) => ({
       id: t.id,
       playlistId: t.playlistId,
-      playlistName: t.playlist?.name || 'Không tên',
       priority: t.priority,
-      timeSlotName: t.timeSlot?.name || 'Cả ngày',
       isActive: validTargets.some((vt) => vt.id === t.id),
       startDate: t.startDate,
       endDate: t.endDate,
@@ -1025,6 +1035,7 @@ export class DeviceService {
           name: playlist.name,
           approvalStatus: playlist.approvalStatus,
           updatedAt: playlist.updatedAt ?? null,
+          rev: playlist.updatedAt ?? playlist.id,
           items,
         },
         queue: queue || [],

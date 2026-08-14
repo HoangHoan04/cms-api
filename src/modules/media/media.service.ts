@@ -12,6 +12,7 @@ import { IdDto, PaginationDto, UserDto } from '~/dto';
 import { MediaEntity } from '~/entities';
 import { MediaRepository } from '~/repositories';
 import { ActionLogService } from '../action-log/action-log.service';
+import { VideoOptimizeService } from './video-optimize.service';
 import {
   CreateMediaDto,
   FilterMediaDto,
@@ -37,6 +38,7 @@ export class MediaService {
   constructor(
     private readonly repo: MediaRepository,
     private readonly actionLogService: ActionLogService,
+    private readonly videoOptimize: VideoOptimizeService,
   ) {}
 
   private extensionOf(url: string): string {
@@ -148,6 +150,10 @@ export class MediaService {
 
     if (warnings.length) {
       this.logger.warn(`Media ${saved.id}: ${warnings.join('; ')}`);
+    }
+
+    if (saved.fileType === 'VIDEO') {
+      void this.videoOptimize.maybeOptimize(saved);
     }
 
     return { message: 'Tạo media thành công', data: saved, warnings };
