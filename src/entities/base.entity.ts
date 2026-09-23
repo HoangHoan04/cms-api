@@ -28,11 +28,11 @@ export abstract class BaseEntity extends TypeOrmBase {
   @ApiProperty({ description: 'Người sửa cuối, lưu user.id' })
   updatedBy?: string;
 
-  @Column({ name: 'isDeleted', type: 'boolean', default: false })
+  @Column({ type: 'boolean', default: false })
   @ApiProperty({ description: 'Xóa mềm?' })
   isDeleted: boolean;
 
   @ApiProperty({ description: 'Phiên bản' })
-  @Column({ name: 'version', type: 'text', default: '1.0.0' })
+  @Column({ type: 'text', default: '1.0.0' })
   version: string;
 }

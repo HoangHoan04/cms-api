@@ -11,7 +11,7 @@ import {
   v2 as cloudinary,
 } from 'cloudinary';
 import { randomBytes, createHash } from 'crypto';
-import { createReadStream, existsSync } from 'fs';
+import { createReadStream, existsSync, promises as fsPromises } from 'fs';
 import * as AWS from 'aws-sdk';
 import axios from 'axios';
 import archiver from 'archiver';
@@ -139,6 +139,10 @@ export class UploadFileService {
       'audio/webm': 'webm',
       'audio/x-m4a': 'm4a',
       'audio/aac': 'aac',
+      'video/mp4': 'mp4',
+      'video/webm': 'webm',
+      'video/quicktime': 'mov',
+      'video/x-matroska': 'mkv',
       'application/pdf': 'pdf',
       'application/msword': 'doc',
       'application/vnd.openxmlformats-officedocument.wordprocessingml.document':
@@ -297,13 +301,125 @@ export class UploadFileService {
       throw new BadRequestException(`File không tồn tại: ${filePath}`);
     }
 
-    const stream = createReadStream(filePath);
-    const result = await this.uploadStreamToCloudinary(
-      stream,
-      folder || 'wio-audio-background',
-      mimeType,
-    );
-    return { ...result, storage: 'cloudinary' };
+    const folderName = folder || 'wio-audio-background';
+
+    try {
+      const result = await this.uploadLargeToCloudinary(
+        filePath,
+        folderName,
+        mimeType,
+      );
+      return { ...result, storage: 'cloudinary' };
+    } catch (err: any) {
+      this.logger.warn(
+        `Upload Cloudinary thất bại (${err?.message || err}). Đang chuyển sang Catbox fallback...`,
+      );
+      try {
+        const catboxRes = await this.uploadToCatboxFromFilePath(filePath, mimeType);
+        return catboxRes;
+      } catch (catboxErr: any) {
+        throw new InternalServerErrorException(
+          `Tải audio lên storage thất bại: ${err?.message || err}. Fallback: ${catboxErr?.message || catboxErr}`,
+        );
+      }
+    }
+  }
+
+  async uploadVideoFromFilePath(
+    filePath: string,
+    folder?: string,
+    mimeType = 'video/mp4',
+  ): Promise<{ fileName: string; fileUrl: string; storage: string }> {
+    if (!filePath) throw new BadRequestException('File path is required');
+    if (!existsSync(filePath)) {
+      throw new BadRequestException(`File không tồn tại: ${filePath}`);
+    }
+
+    const folderName = folder || 'cms-media-videos';
+
+    try {
+      const result = await this.uploadLargeToCloudinary(
+        filePath,
+        folderName,
+        mimeType,
+      );
+      return { ...result, storage: 'cloudinary' };
+    } catch (err: any) {
+      this.logger.warn(
+        `Upload Cloudinary thất bại (${err?.message || err}). Đang chuyển sang Catbox fallback...`,
+      );
+      try {
+        const catboxRes = await this.uploadToCatboxFromFilePath(filePath, mimeType);
+        return catboxRes;
+      } catch (catboxErr: any) {
+        throw new InternalServerErrorException(
+          `Tải video lên storage thất bại: ${err?.message || err}. Fallback: ${catboxErr?.message || catboxErr}`,
+        );
+      }
+    }
+  }
+
+  private async uploadLargeToCloudinary(
+    filePath: string,
+    folder: string,
+    mimeType: string,
+  ): Promise<{ fileName: string; fileUrl: string }> {
+    const fileId = this.generateFileId();
+    const ext = this.getExtension(mimeType);
+
+    const options: UploadApiOptions = {
+      folder,
+      public_id: fileId,
+      resource_type: 'video',
+      chunk_size: 20000000,
+    };
+
+    return new Promise((resolve, reject) => {
+      cloudinary.uploader.upload_large(filePath, options, (error, result) => {
+        if (error) {
+          return reject(
+            new InternalServerErrorException(
+              `Upload Cloudinary large thất bại: ${error.message}`,
+            ),
+          );
+        }
+        if (!result) {
+          return reject(
+            new InternalServerErrorException('Cloudinary returned empty result'),
+          );
+        }
+        resolve({ fileName: `${fileId}.${ext}`, fileUrl: result.secure_url });
+      });
+    });
+  }
+
+  async uploadToCatboxFromFilePath(
+    filePath: string,
+    mimeType: string,
+  ): Promise<{ fileName: string; fileUrl: string; storage: string }> {
+    const ext = this.getExtension(mimeType);
+    const fileName = `${this.generateFileId()}.${ext}`;
+
+    const fileBuffer = await fsPromises.readFile(filePath);
+    const formData = new FormData();
+    formData.append('reqtype', 'fileupload');
+    if (this.catboxUserhash) {
+      formData.append('userhash', this.catboxUserhash);
+    }
+    const blob = new Blob([new Uint8Array(fileBuffer)], {
+      type: mimeType,
+    });
+    formData.append('fileToUpload', blob, fileName);
+
+    const response = await fetch(this.catboxApiUrl, {
+      method: 'POST',
+      body: formData,
+    });
+    if (!response.ok) {
+      throw new Error(`Catbox API returned status ${response.status}`);
+    }
+    const fileUrl = (await response.text()).trim();
+    return { fileName, fileUrl, storage: 'catbox' };
   }
 
   private uploadStreamToCloudinary(

@@ -63,6 +63,14 @@ export class CreatePlaylistTargetDto {
   @IsUUID()
   deviceGroupId?: string;
 
+  @ApiProperty({
+    description: 'ID đối tượng đích chung (thiết bị / chi nhánh / nhóm thiết bị)',
+    required: false,
+  })
+  @IsOptional()
+  @IsUUID()
+  targetRefId?: string;
+
   @ApiProperty({ description: 'Ngày bắt đầu hiệu lực (ISO 8601)' })
   @IsNotEmpty()
   @IsDateString()
@@ -89,13 +97,11 @@ export class CreatePlaylistTargetDto {
   recurrenceInterval?: number;
 
   @ApiProperty({
-    description: 'Các thứ trong tuần khi WEEKLY, VD "T2,T3,T4,T5,T6,T7,CN"',
+    description: 'Các thứ trong tuần khi WEEKLY, VD "T2,T3,T4,T5,T6,T7,CN" hoặc ["T2", "T3"]',
     required: false,
   })
   @IsOptional()
-  @IsString()
-  @MaxLength(20)
-  recurrenceDaysOfWeek?: string;
+  recurrenceDaysOfWeek?: string | string[];
 
   @ApiProperty({ description: 'Ngày kết thúc lặp lại', required: false })
   @IsOptional()

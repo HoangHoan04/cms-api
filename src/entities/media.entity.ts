@@ -11,9 +11,9 @@ import {
 import { BaseEntity } from './base.entity';
 @Entity('medias')
 export class MediaEntity extends BaseEntity {
-  @ApiProperty({ description: 'ID công ty sở hữu media' })
-  @Column({ type: 'uuid', nullable: false })
-  companyId: string;
+  @ApiProperty({ description: 'ID công ty sở hữu media', required: false })
+  @Column({ type: 'uuid', nullable: true })
+  companyId?: string;
 
   @ApiProperty({ description: 'Tên hiển thị file media' })
   @Column({ type: 'varchar', length: 255, nullable: false })

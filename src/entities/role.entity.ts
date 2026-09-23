@@ -14,8 +14,8 @@ import { BaseEntity } from './base.entity';
 @Index('IDX_Role_Company_Code', ['companyId', 'code'], { unique: true })
 export class RoleEntity extends BaseEntity {
   @ApiProperty({ description: 'ID công ty sở hữu vai trò' })
-  @Column({ type: 'uuid', nullable: false })
-  companyId: string;
+  @Column({ type: 'uuid', nullable: true })
+  companyId?: string;
 
   @ApiProperty({ description: 'Mã vai trò viết liền không dấu' })
   @Column({ type: 'varchar', nullable: false })

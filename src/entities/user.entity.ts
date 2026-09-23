@@ -24,8 +24,8 @@ import { BaseEntity } from './base.entity';
 @Entity('users')
 export class UserEntity extends BaseEntity {
   @ApiProperty({ description: 'ID công ty sở hữu tài khoản' })
-  @Column({ type: 'uuid', nullable: false })
-  companyId: string;
+  @Column({ type: 'uuid', nullable: true })
+  companyId?: string;
 
   @ApiProperty({
     description: 'ID chi nhánh người dùng thuộc về',

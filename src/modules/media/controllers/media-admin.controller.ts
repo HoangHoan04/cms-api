@@ -65,4 +65,19 @@ export class MediaAdminController {
   async selectBox(@CurrentUser() user: UserDto) {
     return await this.service.selectBox(user);
   }
+
+  @ApiOperation({ summary: 'Lấy thông tin video từ YouTube' })
+  @DefPost('youtube-info')
+  async getYoutubeInfo(@Body() body: { url: string }) {
+    return await this.service.getYoutubeInfo(body.url);
+  }
+
+  @ApiOperation({ summary: 'Tải và nhập video/audio từ YouTube thành Media' })
+  @DefPost('import-youtube')
+  async importYoutube(
+    @Body() data: any,
+    @CurrentUser() user: UserDto,
+  ) {
+    return await this.service.importYoutube(user, data);
+  }
 }

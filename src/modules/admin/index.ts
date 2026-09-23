@@ -41,6 +41,8 @@ import { ScreenResolutionAdminController } from '../screen-resolution/controller
 import { ScreenResolutionModule } from '../screen-resolution/screen-resolution.module';
 import { TimeSlotAdminController } from '../time-slot/controllers/time-slot-admin.controller';
 import { TimeSlotModule } from '../time-slot/time-slot.module';
+import { DisplayAvailabilityController } from '../display-availability/display-availability.controller';
+import { DisplayAvailabilityModule } from '../display-availability/display-availability.module';
 import { UserController } from '../user/user.controller';
 import { UserModule } from '../user/user.module';
 
@@ -68,6 +70,7 @@ import { UserModule } from '../user/user.module';
     PlaylistTargetAdminController,
     EmergencyBroadcastController,
     ProofOfPlayController,
+    DisplayAvailabilityController,
   ],
   imports: [
     AuthModule,
@@ -91,6 +94,7 @@ import { UserModule } from '../user/user.module';
     PlaylistTargetModule,
     EmergencyBroadcastModule,
     ProofOfPlayModule,
+    DisplayAvailabilityModule,
   ],
   exports: [],
 })

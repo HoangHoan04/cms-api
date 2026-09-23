@@ -35,7 +35,6 @@ export class CreateBranchDto {
   timezone?: string;
 
   @ApiProperty({ description: 'ID công ty (khóa ngoại)' })
-  @IsNotEmpty()
   @IsUUID()
   companyId: string;
 }

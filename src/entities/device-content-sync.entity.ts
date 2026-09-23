@@ -35,11 +35,11 @@ export class DeviceContentSyncEntity extends BaseEntity {
   syncStatus: string;
 
   @ApiProperty({ description: 'Thời điểm đồng bộ thành công' })
-  @Column({ type: 'timestamptz', nullable: true, name: 'syncedAt' })
+  @Column({ type: 'timestamptz', nullable: true })
   syncedAt?: Date;
 
   @ApiProperty({ description: 'Lý do thất bại' })
-  @Column({ type: 'text', nullable: true, name: 'failedReason' })
+  @Column({ type: 'text', nullable: true })
   failedReason?: string;
 
   @ManyToOne(() => DeviceEntity, (device) => device.contentSyncs, {

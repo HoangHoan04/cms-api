@@ -12,6 +12,7 @@ import { redisStore } from 'cache-manager-redis-yet';
 import { AppController } from './app.controller';
 import { CustomThrottlerGuard } from './common/guards';
 import * as allModules from './modules';
+import { ConfigModule } from '@nestjs/config';
 import {
   DuplicateRequestInterceptor,
   TrimInterceptor,
@@ -21,6 +22,7 @@ import { ContextMiddleware, LoggerMiddleware } from './system/middlewares';
 require('dotenv').config();
 
 const globalModules: any[] = [
+  ConfigModule.forRoot({ isGlobal: true }),
   CacheModule.registerAsync({
     isGlobal: true,
     useFactory: async () => ({
