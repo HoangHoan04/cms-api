@@ -14,8 +14,8 @@ import { BaseEntity } from './base.entity';
 @Entity('playlists')
 export class PlaylistEntity extends BaseEntity {
   @ApiProperty({ description: 'ID công ty sở hữu danh sách phát' })
-  @Column({ type: 'uuid', nullable: false })
-  companyId: string;
+  @Column({ type: 'uuid', nullable: true })
+  companyId?: string;
 
   @ApiProperty({ description: 'ID bố cục (layout) áp dụng cho danh sách phát' })
   @Column({ type: 'uuid', nullable: false })

@@ -80,3 +80,43 @@ export class UpdateMediaStatusDto extends IdDto {
   @IsBoolean()
   isDeleted: boolean;
 }
+
+export class GetYoutubeInfoDto {
+  @ApiProperty({ description: 'URL YouTube' })
+  @IsNotEmpty()
+  @IsString()
+  url: string;
+}
+
+export class ImportYoutubeDto {
+  @ApiProperty({ description: 'URL YouTube' })
+  @IsNotEmpty()
+  @IsString()
+  youtubeUrl: string;
+
+  @ApiProperty({
+    description: 'Chế độ tải: video hoặc audio',
+    enum: ['video', 'audio'],
+    default: 'video',
+    required: false,
+  })
+  @IsOptional()
+  @IsIn(['video', 'audio'])
+  mode?: 'video' | 'audio';
+
+  @ApiProperty({
+    description: 'Chất lượng tải (720p hoặc 1080p)',
+    enum: ['720p', '1080p', 'best'],
+    default: '720p',
+    required: false,
+  })
+  @IsOptional()
+  @IsIn(['720p', '1080p', 'best'])
+  quality?: '720p' | '1080p' | 'best';
+
+  @ApiProperty({ description: 'Tên hiển thị tùy chọn', required: false })
+  @IsOptional()
+  @IsString()
+  name?: string;
+}
+

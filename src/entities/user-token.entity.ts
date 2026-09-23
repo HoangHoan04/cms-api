@@ -9,7 +9,10 @@ export class UserTokenEntity extends BaseEntity {
   @Column({ type: 'uuid', nullable: false })
   userId: string;
 
-  @ApiProperty({ description: 'Hash của Access token đăng nhập', required: false })
+  @ApiProperty({
+    description: 'Hash của Access token đăng nhập',
+    required: false,
+  })
   @Column({ type: 'text', nullable: true })
   accessTokenHash?: string;
 

@@ -38,21 +38,6 @@ export const RoleGroup = {
         edit: { name: 'Chỉnh Sửa', code: 'Edit', value: false, pathApis: [] },
         delete: { name: 'Xóa', code: 'Delete', value: false, pathApis: [] },
       },
-      {
-        name: 'Widget động',
-        code: 'widget',
-        controller: '',
-        pathWebs: ['/content-manager/widget-manager'],
-        view: { name: 'Xem', code: 'View', value: false, pathApis: [] },
-        create: {
-          name: 'Thêm mới',
-          code: 'Create',
-          value: false,
-          pathApis: [],
-        },
-        edit: { name: 'Chỉnh Sửa', code: 'Edit', value: false, pathApis: [] },
-        delete: { name: 'Xóa', code: 'Delete', value: false, pathApis: [] },
-      },
     ],
   },
   layout: {

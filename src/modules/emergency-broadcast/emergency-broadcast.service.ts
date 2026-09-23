@@ -4,7 +4,13 @@ import {
   NotFoundException,
 } from '@nestjs/common';
 import { instanceToPlain } from 'class-transformer';
-import { FindOptionsWhere, ILike } from 'typeorm';
+import {
+  Between,
+  FindOptionsWhere,
+  ILike,
+  LessThanOrEqual,
+  MoreThanOrEqual,
+} from 'typeorm';
 import { v4 as uuidv4 } from 'uuid';
 import {
   EActionLogEnum,
@@ -24,6 +30,7 @@ import {
 } from '~/repositories';
 import { ResolveContentCacheService } from '~/common/services/resolve-content-cache.service';
 import { ActionLogService } from '../action-log/action-log.service';
+import { coreHelper } from '~/core/helpers';
 import {
   CreateEmergencyBroadcastDto,
   FilterEmergencyBroadcastDto,
@@ -56,10 +63,20 @@ export class EmergencyBroadcastService {
 
   private async validateTargetRef(dto: {
     targetType: string;
+    targetRefId?: string;
     deviceId?: string;
     branchId?: string;
     deviceGroupId?: string;
   }): Promise<void> {
+    if (dto.targetRefId) {
+      if (dto.targetType === ETargetTypeEnum.DEVICE.code)
+        dto.deviceId = dto.targetRefId;
+      if (dto.targetType === ETargetTypeEnum.BRANCH.code)
+        dto.branchId = dto.targetRefId;
+      if (dto.targetType === ETargetTypeEnum.DEVICE_GROUP.code)
+        dto.deviceGroupId = dto.targetRefId;
+    }
+
     switch (dto.targetType) {
       case ETargetTypeEnum.DEVICE.code:
         if (!dto.deviceId) {
@@ -145,18 +162,34 @@ export class EmergencyBroadcastService {
     user: UserDto,
     data: PaginationDto<FilterEmergencyBroadcastDto>,
   ) {
-    const whereCon: FindOptionsWhere<EmergencyBroadcastEntity> = {
-      companyId: user.companyId,
-    };
+    const whereCon: FindOptionsWhere<EmergencyBroadcastEntity> = {};
+
+    if (user.companyId) {
+      whereCon.companyId = user.companyId;
+    }
 
     if (data.where?.search) {
       whereCon.message = ILike(`%${data.where.search}%`);
     }
 
+    if (data.where?.targetType) {
+      whereCon.targetType = data.where.targetType;
+    }
+
+    const fromDate =
+      data.where?.fromDate ?? data.where?.effectiveDate?.[0];
+    const toDate =
+      data.where?.toDate ?? data.where?.effectiveDate?.[1];
+    const dateFilter = coreHelper.getDateRangeFilter(fromDate, toDate);
+    if (dateFilter) {
+      whereCon.startsAt = dateFilter;
+    }
+
     if ([true, false].includes(data.where?.isActive)) {
       whereCon.isActive = data.where.isActive;
-      whereCon.isDeleted = !data.where.isActive;
     }
+    if ([true, false].includes(data.where?.isDeleted))
+      whereCon.isDeleted = data.where.isDeleted;
 
     const [list, total] = await this.repo.findAndCount({
       where: whereCon,
@@ -175,8 +208,15 @@ export class EmergencyBroadcastService {
   }
 
   async findById(user: UserDto, data: IdDto) {
+    const whereCon: FindOptionsWhere<EmergencyBroadcastEntity> = {
+      id: data.id,
+    };
+    if (user.companyId) {
+      whereCon.companyId = user.companyId;
+    }
+
     const item = await this.repo.findOne({
-      where: { id: data.id, companyId: user.companyId },
+      where: whereCon,
       relations: {
         media: true,
         device: true,
@@ -192,23 +232,40 @@ export class EmergencyBroadcastService {
     this.validateDateRange(dto.startsAt, dto.expiresAt);
     await this.validateTargetRef(dto);
 
+    const mediaWhere: FindOptionsWhere<any> = {
+      id: dto.mediaId,
+      isDeleted: false,
+    };
+    if (user.companyId) {
+      mediaWhere.companyId = user.companyId;
+    }
     const media = await this.mediaRepo.findOne({
-      where: { id: dto.mediaId, companyId: user.companyId, isDeleted: false },
+      where: mediaWhere,
     });
     if (!media) throw new NotFoundException('Không tìm thấy media');
 
     const entity = new EmergencyBroadcastEntity();
     entity.id = uuidv4();
-    entity.companyId = user.companyId;
+    entity.companyId = user.companyId || null;
     entity.mediaId = dto.mediaId;
     entity.targetType = dto.targetType;
-    entity.deviceId = dto.deviceId ?? null;
-    entity.branchId = dto.branchId ?? null;
-    entity.deviceGroupId = dto.deviceGroupId ?? null;
+    const targetRefId = dto.targetRefId;
+    entity.deviceId =
+      (dto.targetType === ETargetTypeEnum.DEVICE.code
+        ? targetRefId || dto.deviceId
+        : null) ?? null;
+    entity.branchId =
+      (dto.targetType === ETargetTypeEnum.BRANCH.code
+        ? targetRefId || dto.branchId
+        : null) ?? null;
+    entity.deviceGroupId =
+      (dto.targetType === ETargetTypeEnum.DEVICE_GROUP.code
+        ? targetRefId || dto.deviceGroupId
+        : null) ?? null;
     entity.message = dto.message ?? null;
     entity.startsAt = new Date(dto.startsAt);
     entity.expiresAt = new Date(dto.expiresAt);
-    entity.isActive = true;
+    entity.isActive = dto.isActive !== undefined ? dto.isActive : true;
     entity.createdBy = user.id;
     entity.createdAt = new Date();
 
@@ -236,8 +293,15 @@ export class EmergencyBroadcastService {
   }
 
   async update(user: UserDto, dto: UpdateEmergencyBroadcastDto) {
+    const whereCon: FindOptionsWhere<EmergencyBroadcastEntity> = {
+      id: dto.id,
+    };
+    if (user.companyId) {
+      whereCon.companyId = user.companyId;
+    }
+
     const entity = await this.repo.findOne({
-      where: { id: dto.id, companyId: user.companyId },
+      where: whereCon,
     });
     if (!entity) throw new NotFoundException('Không tìm thấy phát khẩn cấp');
 
@@ -247,6 +311,7 @@ export class EmergencyBroadcastService {
 
     const merged = {
       targetType: dto.targetType ?? entity.targetType,
+      targetRefId: dto.targetRefId,
       deviceId: dto.deviceId ?? entity.deviceId,
       branchId: dto.branchId ?? entity.branchId,
       deviceGroupId: dto.deviceGroupId ?? entity.deviceGroupId,
@@ -254,8 +319,15 @@ export class EmergencyBroadcastService {
     await this.validateTargetRef(merged);
 
     if (dto.mediaId) {
+      const mediaWhere: FindOptionsWhere<any> = {
+        id: dto.mediaId,
+        isDeleted: false,
+      };
+      if (user.companyId) {
+        mediaWhere.companyId = user.companyId;
+      }
       const media = await this.mediaRepo.findOne({
-        where: { id: dto.mediaId, companyId: user.companyId, isDeleted: false },
+        where: mediaWhere,
       });
       if (!media) throw new NotFoundException('Không tìm thấy media');
       entity.mediaId = dto.mediaId;
@@ -264,17 +336,32 @@ export class EmergencyBroadcastService {
     const oldValue = instanceToPlain(entity);
 
     entity.targetType = merged.targetType;
-    entity.deviceId =
-      dto.deviceId !== undefined ? dto.deviceId : entity.deviceId;
-    entity.branchId =
-      dto.branchId !== undefined ? dto.branchId : entity.branchId;
-    entity.deviceGroupId =
-      dto.deviceGroupId !== undefined
-        ? dto.deviceGroupId
-        : entity.deviceGroupId;
+    if (dto.targetRefId) {
+      entity.deviceId =
+        merged.targetType === ETargetTypeEnum.DEVICE.code ? dto.targetRefId : null;
+      entity.branchId =
+        merged.targetType === ETargetTypeEnum.BRANCH.code ? dto.targetRefId : null;
+      entity.deviceGroupId =
+        merged.targetType === ETargetTypeEnum.DEVICE_GROUP.code
+          ? dto.targetRefId
+          : null;
+    } else {
+      entity.deviceId =
+        dto.deviceId !== undefined ? dto.deviceId : entity.deviceId;
+      entity.branchId =
+        dto.branchId !== undefined ? dto.branchId : entity.branchId;
+      entity.deviceGroupId =
+        dto.deviceGroupId !== undefined
+          ? dto.deviceGroupId
+          : entity.deviceGroupId;
+    }
     entity.message = dto.message !== undefined ? dto.message : entity.message;
     entity.startsAt = new Date(startsAt);
     entity.expiresAt = new Date(expiresAt);
+    if (dto.isActive !== undefined) {
+      entity.isActive = dto.isActive;
+      entity.isDeleted = !dto.isActive;
+    }
 
     entity.updatedBy = user.id;
     entity.updatedAt = new Date();
@@ -303,8 +390,15 @@ export class EmergencyBroadcastService {
   }
 
   async delete(user: UserDto, data: IdDto) {
+    const whereCon: FindOptionsWhere<EmergencyBroadcastEntity> = {
+      id: data.id,
+    };
+    if (user.companyId) {
+      whereCon.companyId = user.companyId;
+    }
+
     const entity = await this.repo.findOne({
-      where: { id: data.id, companyId: user.companyId },
+      where: whereCon,
     });
     if (!entity) throw new NotFoundException('Không tìm thấy phát khẩn cấp');
 
@@ -332,8 +426,15 @@ export class EmergencyBroadcastService {
   }
 
   async toggleStatus(user: UserDto, data: IdDto & { isActive: boolean }) {
+    const whereCon: FindOptionsWhere<EmergencyBroadcastEntity> = {
+      id: data.id,
+    };
+    if (user.companyId) {
+      whereCon.companyId = user.companyId;
+    }
+
     const entity = await this.repo.findOne({
-      where: { id: data.id, companyId: user.companyId },
+      where: whereCon,
     });
     if (!entity) throw new NotFoundException('Không tìm thấy phát khẩn cấp');
 

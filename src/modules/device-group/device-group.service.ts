@@ -96,6 +96,7 @@ export class DeviceGroupService {
 
     group.updatedBy = user.id;
     group.updatedAt = new Date();
+
     if (dto.branchId !== undefined) group.branchId = dto.branchId;
     if (dto.code !== undefined) group.code = dto.code;
     if (dto.name !== undefined) group.name = dto.name;

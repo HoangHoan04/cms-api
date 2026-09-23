@@ -145,10 +145,18 @@ export class PlaylistTargetService {
 
   private async validateTargetRef(dto: {
     targetType: string;
+    targetRefId?: string;
     deviceId?: string;
     branchId?: string;
     deviceGroupId?: string;
   }): Promise<void> {
+    if (dto.targetRefId) {
+      if (dto.targetType === ETargetTypeEnum.DEVICE.code) dto.deviceId = dto.targetRefId;
+      if (dto.targetType === ETargetTypeEnum.BRANCH.code) dto.branchId = dto.targetRefId;
+      if (dto.targetType === ETargetTypeEnum.DEVICE_GROUP.code)
+        dto.deviceGroupId = dto.targetRefId;
+    }
+
     switch (dto.targetType) {
       case ETargetTypeEnum.DEVICE.code:
         if (!dto.deviceId) {
@@ -193,14 +201,17 @@ export class PlaylistTargetService {
 
   private validateRecurrence(dto: {
     recurrenceType?: string;
-    recurrenceDaysOfWeek?: string;
+    recurrenceDaysOfWeek?: string | string[];
     recurrenceInterval?: number;
   }): void {
     const recurrenceType = dto.recurrenceType ?? ERecurrenceTypeEnum.NONE.code;
+    const daysOfWeek = Array.isArray(dto.recurrenceDaysOfWeek)
+      ? dto.recurrenceDaysOfWeek.join(',')
+      : dto.recurrenceDaysOfWeek;
 
     if (
       recurrenceType === ERecurrenceTypeEnum.WEEKLY.code &&
-      !dto.recurrenceDaysOfWeek
+      !daysOfWeek
     ) {
       throw new BadRequestException(
         'recurrenceDaysOfWeek là bắt buộc khi recurrenceType=WEEKLY',
@@ -225,24 +236,57 @@ export class PlaylistTargetService {
     dto: CreatePlaylistTargetDto | UpdatePlaylistTargetDto,
   ): void {
     if (dto.playlistId !== undefined) target.playlistId = dto.playlistId;
-    if (dto.timeSlotId !== undefined) target.timeSlotId = dto.timeSlotId;
+    if (dto.timeSlotId !== undefined) target.timeSlotId = dto.timeSlotId || null;
     if (dto.targetType !== undefined) target.targetType = dto.targetType;
-    if (dto.deviceId !== undefined) target.deviceId = dto.deviceId;
-    if (dto.branchId !== undefined) target.branchId = dto.branchId;
-    if (dto.deviceGroupId !== undefined)
-      target.deviceGroupId = dto.deviceGroupId;
+
+    const refId = dto.targetRefId;
+    if (refId) {
+      if (dto.targetType === ETargetTypeEnum.DEVICE.code) target.deviceId = refId;
+      if (dto.targetType === ETargetTypeEnum.BRANCH.code) target.branchId = refId;
+      if (dto.targetType === ETargetTypeEnum.DEVICE_GROUP.code)
+        target.deviceGroupId = refId;
+    } else {
+      if (dto.deviceId !== undefined) target.deviceId = dto.deviceId;
+      if (dto.branchId !== undefined) target.branchId = dto.branchId;
+      if (dto.deviceGroupId !== undefined)
+        target.deviceGroupId = dto.deviceGroupId;
+    }
+
     if (dto.startDate !== undefined) target.startDate = new Date(dto.startDate);
-    if (dto.endDate !== undefined) target.endDate = new Date(dto.endDate);
+    if (dto.endDate !== undefined) {
+      const end = new Date(dto.endDate);
+      if (typeof dto.endDate === 'string' && dto.endDate.length === 10) {
+        end.setHours(23, 59, 59, 999);
+      }
+      target.endDate = end;
+    }
     if (dto.recurrenceType !== undefined)
       target.recurrenceType = dto.recurrenceType;
     if (dto.recurrenceInterval !== undefined)
-      target.recurrenceInterval = dto.recurrenceInterval;
-    if (dto.recurrenceDaysOfWeek !== undefined)
-      target.recurrenceDaysOfWeek = dto.recurrenceDaysOfWeek;
-    if (dto.recurrenceEndDate !== undefined)
-      target.recurrenceEndDate = new Date(dto.recurrenceEndDate);
-    if (dto.priority !== undefined) target.priority = dto.priority;
-    if (dto.eventName !== undefined) target.eventName = dto.eventName;
+      target.recurrenceInterval = dto.recurrenceInterval
+        ? Number(dto.recurrenceInterval)
+        : null;
+    if (dto.recurrenceDaysOfWeek !== undefined) {
+      target.recurrenceDaysOfWeek = Array.isArray(dto.recurrenceDaysOfWeek)
+        ? dto.recurrenceDaysOfWeek.join(',')
+        : dto.recurrenceDaysOfWeek || null;
+    }
+    if (dto.recurrenceEndDate !== undefined) {
+      if (dto.recurrenceEndDate) {
+        const recEnd = new Date(dto.recurrenceEndDate);
+        if (
+          typeof dto.recurrenceEndDate === 'string' &&
+          dto.recurrenceEndDate.length === 10
+        ) {
+          recEnd.setHours(23, 59, 59, 999);
+        }
+        target.recurrenceEndDate = recEnd;
+      } else {
+        target.recurrenceEndDate = null;
+      }
+    }
+    if (dto.priority !== undefined) target.priority = Number(dto.priority) || 1;
+    if (dto.eventName !== undefined) target.eventName = dto.eventName || null;
   }
 
   private async validateTimeSlot(timeSlotId?: string): Promise<void> {

@@ -25,7 +25,6 @@ export class CreateDepartmentDto {
   description?: string;
 
   @ApiProperty({ description: 'ID công ty sở hữu phòng ban' })
-  @IsNotEmpty()
   @IsUUID()
   companyId: string;
 

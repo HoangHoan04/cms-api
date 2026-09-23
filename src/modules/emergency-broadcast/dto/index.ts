@@ -11,8 +11,6 @@ import {
 } from 'class-validator';
 import { ETargetTypeEnum } from '~/common/enums';
 
-
-
 export class CreateEmergencyBroadcastDto {
   @ApiProperty({ description: 'ID Media (hình ảnh hoặc video khẩn cấp)' })
   @IsNotEmpty()
@@ -51,6 +49,15 @@ export class CreateEmergencyBroadcastDto {
   deviceGroupId?: string;
 
   @ApiProperty({
+    description:
+      'ID đối tượng đích chung (thiết bị / chi nhánh / nhóm thiết bị)',
+    required: false,
+  })
+  @IsOptional()
+  @IsUUID()
+  targetRefId?: string;
+
+  @ApiProperty({
     description: 'Nội dung thông báo dạng văn bản chạy đè lên',
     required: false,
   })
@@ -68,6 +75,15 @@ export class CreateEmergencyBroadcastDto {
   @IsNotEmpty()
   @IsDateString()
   expiresAt: string;
+
+  @ApiProperty({
+    description: 'Trạng thái kích hoạt',
+    required: false,
+    default: true,
+  })
+  @IsOptional()
+  @IsBoolean()
+  isActive?: boolean;
 }
 
 export class UpdateEmergencyBroadcastDto extends PartialType(
@@ -80,10 +96,44 @@ export class UpdateEmergencyBroadcastDto extends PartialType(
 }
 
 export class FilterEmergencyBroadcastDto {
-  @ApiProperty({ description: 'Từ khóa tìm kiếm (theo tin nhắn)', required: false })
+  @ApiProperty({
+    description: 'Từ khóa tìm kiếm (theo tin nhắn)',
+    required: false,
+  })
   @IsOptional()
   @IsString()
   search?: string;
+
+  @ApiProperty({
+    description: 'Phạm vi phân phối khẩn cấp (DEVICE, BRANCH, DEVICE_GROUP)',
+    required: false,
+  })
+  @IsOptional()
+  @IsString()
+  targetType?: string;
+
+  @ApiProperty({
+    description: 'Hiệu lực từ ngày (YYYY-MM-DD)',
+    required: false,
+  })
+  @IsOptional()
+  @IsString()
+  fromDate?: string;
+
+  @ApiProperty({
+    description: 'Hiệu lực đến ngày (YYYY-MM-DD)',
+    required: false,
+  })
+  @IsOptional()
+  @IsString()
+  toDate?: string;
+
+  @ApiProperty({
+    description: 'Khoảng thời gian hiệu lực [từ ngày, đến ngày]',
+    required: false,
+  })
+  @IsOptional()
+  effectiveDate?: [string, string];
 
   @ApiProperty({ description: 'Trạng thái hoạt động', required: false })
   @IsOptional()

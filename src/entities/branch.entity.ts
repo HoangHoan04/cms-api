@@ -16,8 +16,8 @@ import { BaseEntity } from './base.entity';
 @Entity('branches')
 export class BranchEntity extends BaseEntity {
   @ApiProperty({ description: 'ID công ty' })
-  @Column({ name: 'companyId', type: 'uuid', nullable: false })
-  companyId: string;
+  @Column({ type: 'uuid', nullable: true })
+  companyId?: string;
 
   @ApiProperty({ description: 'Mã chi nhánh' })
   @Column({ type: 'varchar', length: 255, nullable: false, unique: true })

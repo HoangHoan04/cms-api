@@ -56,8 +56,8 @@ export class EmployeeEntity extends BaseEntity {
   status: string;
 
   @ApiProperty({ description: 'ID công ty' })
-  @Column({ type: 'uuid', nullable: false })
-  companyId: string;
+  @Column({ type: 'uuid', nullable: true })
+  companyId?: string;
 
   @ManyToOne(() => CompanyEntity, (company) => company.employees, {
     onDelete: 'CASCADE',

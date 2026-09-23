@@ -63,7 +63,8 @@ export class PlaylistTargetEntity extends BaseEntity {
   recurrenceInterval?: number;
 
   @ApiProperty({
-    description: 'Các thứ trong tuần áp dụng khi WEEKLY, VD "T2,T3,T4,T5,T6,T7,CN"',
+    description:
+      'Các thứ trong tuần áp dụng khi WEEKLY, VD "T2,T3,T4,T5,T6,T7,CN"',
     required: false,
   })
   @Column({ type: 'varchar', length: 20, nullable: true })

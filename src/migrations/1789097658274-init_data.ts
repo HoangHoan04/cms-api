@@ -1,14 +1,23 @@
 import { MigrationInterface, QueryRunner } from 'typeorm';
 
-export class AddDatabaseV11785059127492 implements MigrationInterface {
-  name = 'AddDatabaseV11785059127492';
+export class InitData1789097658274 implements MigrationInterface {
+  name = 'InitData1789097658274';
 
   public async up(queryRunner: QueryRunner): Promise<void> {
     await queryRunner.query(
-      `CREATE TABLE "action_logs" ("id" uuid NOT NULL DEFAULT uuid_generate_v4(), "createdAt" TIMESTAMP WITH TIME ZONE NOT NULL DEFAULT now(), "createdBy" uuid, "updatedAt" TIMESTAMP WITH TIME ZONE DEFAULT now(), "updatedBy" uuid, "isDeleted" boolean NOT NULL DEFAULT false, "version" text NOT NULL DEFAULT '1.0.0', "createdByCode" character varying, "createdByName" character varying(250) NOT NULL, "createdNote" character varying(500), "actionType" character varying(255), "functionId" character varying(36) NOT NULL, "functionType" character varying(36) NOT NULL, "oldValue" jsonb, "newValue" jsonb, "ipAddress" character varying(45), "description" text, CONSTRAINT "PK_cc15d2a348eaf2e1e153055380c" PRIMARY KEY ("id"))`,
+      `CREATE TABLE "action_logs" ("id" uuid NOT NULL DEFAULT uuid_generate_v4(), "createdAt" TIMESTAMP WITH TIME ZONE NOT NULL DEFAULT now(), "createdBy" uuid, "updatedAt" TIMESTAMP WITH TIME ZONE DEFAULT now(), "updatedBy" uuid, "isDeleted" boolean NOT NULL DEFAULT false, "version" text NOT NULL DEFAULT '1.0.0', "createdByCode" character varying(36), "createdByName" character varying(250) NOT NULL, "createdNote" character varying(500), "actionType" character varying(255), "functionId" character varying(36) NOT NULL, "functionType" character varying(36) NOT NULL, "oldValue" jsonb, "newValue" jsonb, "ipAddress" character varying(45), "description" text, CONSTRAINT "PK_cc15d2a348eaf2e1e153055380c" PRIMARY KEY ("id"))`,
     );
     await queryRunner.query(
       `CREATE INDEX "IDX_Function" ON "action_logs"  ("functionType", "functionId") `,
+    );
+    await queryRunner.query(
+      `CREATE TABLE "app_releases" ("id" uuid NOT NULL DEFAULT uuid_generate_v4(), "createdAt" TIMESTAMP WITH TIME ZONE NOT NULL DEFAULT now(), "createdBy" uuid, "updatedAt" TIMESTAMP WITH TIME ZONE DEFAULT now(), "updatedBy" uuid, "isDeleted" boolean NOT NULL DEFAULT false, "version" text NOT NULL DEFAULT '1.0.0', "platform" character varying(50) NOT NULL, "arch" character varying(50) NOT NULL DEFAULT 'x64', "appVersion" character varying(50) NOT NULL, "versionCode" integer NOT NULL DEFAULT '0', "fileName" character varying(255) NOT NULL, "fileUrl" text, "storagePath" text, "fileSize" bigint NOT NULL DEFAULT '0', "sha512" text, "releaseNotes" text, "isMandatory" boolean NOT NULL DEFAULT false, "isActive" boolean NOT NULL DEFAULT true, "releasedAt" TIMESTAMP WITH TIME ZONE, CONSTRAINT "PK_e5b28b6fe128172639b75251cd1" PRIMARY KEY ("id"))`,
+    );
+    await queryRunner.query(
+      `CREATE INDEX "IDX_71a0681e9b1a1c22a6dea194f9" ON "app_releases"  ("platform", "arch", "isActive") `,
+    );
+    await queryRunner.query(
+      `CREATE TABLE "branches" ("id" uuid NOT NULL DEFAULT uuid_generate_v4(), "createdAt" TIMESTAMP WITH TIME ZONE NOT NULL DEFAULT now(), "createdBy" uuid, "updatedAt" TIMESTAMP WITH TIME ZONE DEFAULT now(), "updatedBy" uuid, "isDeleted" boolean NOT NULL DEFAULT false, "version" text NOT NULL DEFAULT '1.0.0', "companyId" uuid NOT NULL, "code" character varying(255) NOT NULL, "name" character varying(255) NOT NULL, "address" text, "phone" character varying(20), "timezone" character varying(50) NOT NULL DEFAULT 'Asia/Ho_Chi_Minh', CONSTRAINT "UQ_9c06cbb83feb2f0be6263bd47ee" UNIQUE ("code"), CONSTRAINT "PK_7f37d3b42defea97f1df0d19535" PRIMARY KEY ("id"))`,
     );
     await queryRunner.query(
       `CREATE TABLE "companies" ("id" uuid NOT NULL DEFAULT uuid_generate_v4(), "createdAt" TIMESTAMP WITH TIME ZONE NOT NULL DEFAULT now(), "createdBy" uuid, "updatedAt" TIMESTAMP WITH TIME ZONE DEFAULT now(), "updatedBy" uuid, "isDeleted" boolean NOT NULL DEFAULT false, "version" text NOT NULL DEFAULT '1.0.0', "code" character varying(255) NOT NULL, "name" character varying(255) NOT NULL, "address" character varying(255), "phone" character varying(20), "email" character varying(255), "status" character varying(50) NOT NULL DEFAULT 'ACTIVE', CONSTRAINT "UQ_80af3e6808151c3210b4d5a2185" UNIQUE ("code"), CONSTRAINT "PK_d4bc3e82a314fa9e29f652c2c22" PRIMARY KEY ("id"))`,
@@ -17,7 +26,7 @@ export class AddDatabaseV11785059127492 implements MigrationInterface {
       `CREATE TABLE "departments" ("id" uuid NOT NULL DEFAULT uuid_generate_v4(), "createdAt" TIMESTAMP WITH TIME ZONE NOT NULL DEFAULT now(), "createdBy" uuid, "updatedAt" TIMESTAMP WITH TIME ZONE DEFAULT now(), "updatedBy" uuid, "isDeleted" boolean NOT NULL DEFAULT false, "version" text NOT NULL DEFAULT '1.0.0', "code" character varying(255) NOT NULL, "name" character varying(255) NOT NULL, "description" text, "companyId" uuid NOT NULL, "branchId" uuid, "parentDepartmentId" uuid, CONSTRAINT "UQ_91fddbe23e927e1e525c152baa3" UNIQUE ("code"), CONSTRAINT "PK_839517a681a86bb84cbcc6a1e9d" PRIMARY KEY ("id"))`,
     );
     await queryRunner.query(
-      `CREATE TABLE "devices" ("id" uuid NOT NULL DEFAULT uuid_generate_v4(), "createdAt" TIMESTAMP WITH TIME ZONE NOT NULL DEFAULT now(), "createdBy" uuid, "updatedAt" TIMESTAMP WITH TIME ZONE DEFAULT now(), "updatedBy" uuid, "isDeleted" boolean NOT NULL DEFAULT false, "version" text NOT NULL DEFAULT '1.0.0', "branchId" uuid NOT NULL, "groupId" uuid, "name" character varying(100) NOT NULL, "deviceCode" character varying(100) NOT NULL, "osType" character varying(100), "appVersion" character varying(20), "ipAddress" character varying(45), "screenResolution" character varying(20), "orientation" character varying(100) NOT NULL DEFAULT 'LANDSCAPE', "status" character varying(100) NOT NULL DEFAULT 'PENDING_ACTIVATION', "lastPingAt" TIMESTAMP WITH TIME ZONE, "activatedAt" TIMESTAMP WITH TIME ZONE, CONSTRAINT "UQ_fc23b3ead43da6f88e88b0150f4" UNIQUE ("deviceCode"), CONSTRAINT "PK_b1514758245c12daf43486dd1f0" PRIMARY KEY ("id"))`,
+      `CREATE TABLE "devices" ("id" uuid NOT NULL DEFAULT uuid_generate_v4(), "createdAt" TIMESTAMP WITH TIME ZONE NOT NULL DEFAULT now(), "createdBy" uuid, "updatedAt" TIMESTAMP WITH TIME ZONE DEFAULT now(), "updatedBy" uuid, "isDeleted" boolean NOT NULL DEFAULT false, "version" text NOT NULL DEFAULT '1.0.0', "branchId" uuid NOT NULL, "groupId" uuid, "name" character varying(100) NOT NULL, "deviceCode" character varying(100) NOT NULL, "osType" character varying(100), "appVersion" character varying(20), "ipAddress" character varying(45), "screenResolutionId" uuid, "orientation" character varying(100) NOT NULL DEFAULT 'LANDSCAPE', "status" character varying(100) NOT NULL DEFAULT 'PENDING_ACTIVATION', "lastPingAt" TIMESTAMP WITH TIME ZONE, "activatedAt" TIMESTAMP WITH TIME ZONE, "screenType" character varying(50), "description" text, "defaultInterleave" boolean NOT NULL DEFAULT false, "emailAlertsEnabled" boolean NOT NULL DEFAULT false, "alertEmails" jsonb, "screenConfig" jsonb, "isSupported" boolean NOT NULL DEFAULT true, "timezone" character varying(50), "isOutdoor" boolean NOT NULL DEFAULT false, "customId" character varying(100), "osVersion" character varying(50), "osSdk" character varying(50), "manufacturer" character varying(100), "brand" character varying(100), "model" character varying(100), "lastLoginAt" TIMESTAMP WITH TIME ZONE, "screenWidth" integer, "screenHeight" integer, "currentLayoutId" uuid, "currentLayoutName" character varying(100), "lastCommandType" character varying(50), "lastCommandAt" TIMESTAMP WITH TIME ZONE, CONSTRAINT "UQ_fc23b3ead43da6f88e88b0150f4" UNIQUE ("deviceCode"), CONSTRAINT "PK_b1514758245c12daf43486dd1f0" PRIMARY KEY ("id"))`,
     );
     await queryRunner.query(
       `CREATE TABLE "device_commands" ("id" uuid NOT NULL DEFAULT uuid_generate_v4(), "createdAt" TIMESTAMP WITH TIME ZONE NOT NULL DEFAULT now(), "createdBy" uuid, "updatedAt" TIMESTAMP WITH TIME ZONE DEFAULT now(), "updatedBy" uuid, "isDeleted" boolean NOT NULL DEFAULT false, "version" text NOT NULL DEFAULT '1.0.0', "deviceId" uuid NOT NULL, "commandType" character varying(50) NOT NULL, "payloadJson" jsonb, "status" character varying(50) NOT NULL DEFAULT 'PENDING', "sentAt" TIMESTAMP WITH TIME ZONE, "ackedAt" TIMESTAMP WITH TIME ZONE, "failedReason" text, CONSTRAINT "PK_08a3f976a83bbf1754fbf4088c7" PRIMARY KEY ("id"))`,
@@ -32,22 +41,25 @@ export class AddDatabaseV11785059127492 implements MigrationInterface {
       `CREATE TABLE "device_credentials" ("id" uuid NOT NULL DEFAULT uuid_generate_v4(), "createdAt" TIMESTAMP WITH TIME ZONE NOT NULL DEFAULT now(), "createdBy" uuid, "updatedAt" TIMESTAMP WITH TIME ZONE DEFAULT now(), "updatedBy" uuid, "isDeleted" boolean NOT NULL DEFAULT false, "version" text NOT NULL DEFAULT '1.0.0', "deviceId" uuid NOT NULL, "accessTokenHash" character varying(255) NOT NULL, "refreshTokenHash" character varying(255), "tokenExpiresAt" TIMESTAMP WITH TIME ZONE, "rotatedAt" TIMESTAMP WITH TIME ZONE, CONSTRAINT "UQ_8e286ed3f2686f622ec7b6fffa3" UNIQUE ("deviceId"), CONSTRAINT "REL_8e286ed3f2686f622ec7b6fffa" UNIQUE ("deviceId"), CONSTRAINT "PK_96678b2954bc2c8d4d5be68f011" PRIMARY KEY ("id"))`,
     );
     await queryRunner.query(
-      `CREATE TABLE "device_groups" ("id" uuid NOT NULL DEFAULT uuid_generate_v4(), "createdAt" TIMESTAMP WITH TIME ZONE NOT NULL DEFAULT now(), "createdBy" uuid, "updatedAt" TIMESTAMP WITH TIME ZONE DEFAULT now(), "updatedBy" uuid, "isDeleted" boolean NOT NULL DEFAULT false, "version" text NOT NULL DEFAULT '1.0.0', "branchId" uuid NOT NULL, "name" character varying(100) NOT NULL, "description" text, CONSTRAINT "PK_0a85eb3da91cda682e08b66ae77" PRIMARY KEY ("id"))`,
+      `CREATE TABLE "device_groups" ("id" uuid NOT NULL DEFAULT uuid_generate_v4(), "createdAt" TIMESTAMP WITH TIME ZONE NOT NULL DEFAULT now(), "createdBy" uuid, "updatedAt" TIMESTAMP WITH TIME ZONE DEFAULT now(), "updatedBy" uuid, "isDeleted" boolean NOT NULL DEFAULT false, "version" text NOT NULL DEFAULT '1.0.0', "branchId" uuid NOT NULL, "code" character varying(50) NOT NULL, "name" character varying(100) NOT NULL, "description" text, CONSTRAINT "UQ_2b4f046179a05ab4ddc98dd0a43" UNIQUE ("code"), CONSTRAINT "PK_0a85eb3da91cda682e08b66ae77" PRIMARY KEY ("id"))`,
     );
     await queryRunner.query(
       `CREATE TABLE "device_heartbeats" ("id" uuid NOT NULL DEFAULT uuid_generate_v4(), "createdAt" TIMESTAMP WITH TIME ZONE NOT NULL DEFAULT now(), "createdBy" uuid, "updatedAt" TIMESTAMP WITH TIME ZONE DEFAULT now(), "updatedBy" uuid, "isDeleted" boolean NOT NULL DEFAULT false, "version" text NOT NULL DEFAULT '1.0.0', "deviceId" uuid NOT NULL, "cpuUsage" numeric(5,2), "ramUsage" numeric(5,2), "storageFreeMb" integer, "temperature" numeric(5,2), "appVersion" character varying(20), "networkType" character varying(20), CONSTRAINT "PK_ec36b10d5669a5dcccec3864300" PRIMARY KEY ("id"))`,
     );
     await queryRunner.query(
-      `CREATE TABLE "device_pairing_codes" ("id" uuid NOT NULL DEFAULT uuid_generate_v4(), "createdAt" TIMESTAMP WITH TIME ZONE NOT NULL DEFAULT now(), "createdBy" uuid, "updatedAt" TIMESTAMP WITH TIME ZONE DEFAULT now(), "updatedBy" uuid, "isDeleted" boolean NOT NULL DEFAULT false, "version" text NOT NULL DEFAULT '1.0.0', "code" character varying(10) NOT NULL, "deviceHintCode" character varying(100), "branchId" uuid, "deviceId" uuid, "status" character varying(50) NOT NULL DEFAULT 'PENDING', "expiresAt" TIMESTAMP WITH TIME ZONE NOT NULL, "usedAt" TIMESTAMP WITH TIME ZONE, CONSTRAINT "UQ_88de13e454f107c8fcfeb69546e" UNIQUE ("code"), CONSTRAINT "PK_4c8715a9d84951a0d204388c79f" PRIMARY KEY ("id"))`,
+      `CREATE INDEX "IDX_DeviceHeartbeat_Device_Created" ON "device_heartbeats"  ("deviceId", "createdAt") `,
     );
     await queryRunner.query(
-      `CREATE TABLE "emergency_broadcasts" ("id" uuid NOT NULL DEFAULT uuid_generate_v4(), "createdAt" TIMESTAMP WITH TIME ZONE NOT NULL DEFAULT now(), "createdBy" uuid, "updatedAt" TIMESTAMP WITH TIME ZONE DEFAULT now(), "updatedBy" uuid, "isDeleted" boolean NOT NULL DEFAULT false, "version" text NOT NULL DEFAULT '1.0.0', "companyId" uuid NOT NULL, "mediaId" uuid NOT NULL, "targetType" character varying(50) NOT NULL, "deviceId" uuid, "branchId" uuid, "deviceGroupId" uuid, "message" text, "startsAt" TIMESTAMP WITH TIME ZONE NOT NULL DEFAULT now(), "expiresAt" TIMESTAMP WITH TIME ZONE NOT NULL, "is_active" boolean NOT NULL DEFAULT true, CONSTRAINT "PK_116be3c890bc887d072b7419263" PRIMARY KEY ("id"))`,
+      `CREATE TABLE "device_pairing_codes" ("id" uuid NOT NULL DEFAULT uuid_generate_v4(), "createdAt" TIMESTAMP WITH TIME ZONE NOT NULL DEFAULT now(), "createdBy" uuid, "updatedAt" TIMESTAMP WITH TIME ZONE DEFAULT now(), "updatedBy" uuid, "isDeleted" boolean NOT NULL DEFAULT false, "version" text NOT NULL DEFAULT '1.0.0', "code" character varying(10) NOT NULL, "deviceHintCode" character varying(100), "osType" character varying(100), "ipAddress" character varying(45), "branchId" uuid, "deviceId" uuid, "status" character varying(50) NOT NULL DEFAULT 'PENDING', "expiresAt" TIMESTAMP WITH TIME ZONE NOT NULL, "usedAt" TIMESTAMP WITH TIME ZONE, "accessToken" text, "refreshToken" text, CONSTRAINT "UQ_88de13e454f107c8fcfeb69546e" UNIQUE ("code"), CONSTRAINT "PK_4c8715a9d84951a0d204388c79f" PRIMARY KEY ("id"))`,
+    );
+    await queryRunner.query(
+      `CREATE TABLE "emergency_broadcasts" ("id" uuid NOT NULL DEFAULT uuid_generate_v4(), "createdAt" TIMESTAMP WITH TIME ZONE NOT NULL DEFAULT now(), "createdBy" uuid, "updatedAt" TIMESTAMP WITH TIME ZONE DEFAULT now(), "updatedBy" uuid, "isDeleted" boolean NOT NULL DEFAULT false, "version" text NOT NULL DEFAULT '1.0.0', "companyId" uuid NOT NULL, "mediaId" uuid NOT NULL, "targetType" character varying(50) NOT NULL, "deviceId" uuid, "branchId" uuid, "deviceGroupId" uuid, "message" text, "startsAt" TIMESTAMP WITH TIME ZONE NOT NULL DEFAULT now(), "expiresAt" TIMESTAMP WITH TIME ZONE NOT NULL, "isActive" boolean NOT NULL DEFAULT true, CONSTRAINT "PK_116be3c890bc887d072b7419263" PRIMARY KEY ("id"))`,
     );
     await queryRunner.query(
       `CREATE TABLE "employees" ("id" uuid NOT NULL DEFAULT uuid_generate_v4(), "createdAt" TIMESTAMP WITH TIME ZONE NOT NULL DEFAULT now(), "createdBy" uuid, "updatedAt" TIMESTAMP WITH TIME ZONE DEFAULT now(), "updatedBy" uuid, "isDeleted" boolean NOT NULL DEFAULT false, "version" text NOT NULL DEFAULT '1.0.0', "code" character varying(50) NOT NULL, "fullName" character varying(100) NOT NULL, "email" character varying(100), "phone" character varying(20), "position" character varying(100), "gender" character varying(10), "dateOfBirth" date, "hireDate" date, "terminationDate" date, "avatarUrl" text, "status" character varying(50) NOT NULL DEFAULT 'ACTIVE', "companyId" uuid NOT NULL, "branchId" uuid, "departmentId" uuid, CONSTRAINT "UQ_2f88c4dff473076e55ca2568d51" UNIQUE ("code"), CONSTRAINT "PK_b9535a98350d5b26e7eb0c26af4" PRIMARY KEY ("id"))`,
     );
     await queryRunner.query(
-      `CREATE TABLE "layouts" ("id" uuid NOT NULL DEFAULT uuid_generate_v4(), "createdAt" TIMESTAMP WITH TIME ZONE NOT NULL DEFAULT now(), "createdBy" uuid, "updatedAt" TIMESTAMP WITH TIME ZONE DEFAULT now(), "updatedBy" uuid, "isDeleted" boolean NOT NULL DEFAULT false, "version" text NOT NULL DEFAULT '1.0.0', "companyId" uuid NOT NULL, "name" character varying(100) NOT NULL, "orientation" character varying(50) NOT NULL DEFAULT 'LANDSCAPE', "zonesJson" jsonb NOT NULL, CONSTRAINT "PK_f2331b0ed523c5c349652fffc7e" PRIMARY KEY ("id"))`,
+      `CREATE TABLE "layouts" ("id" uuid NOT NULL DEFAULT uuid_generate_v4(), "createdAt" TIMESTAMP WITH TIME ZONE NOT NULL DEFAULT now(), "createdBy" uuid, "updatedAt" TIMESTAMP WITH TIME ZONE DEFAULT now(), "updatedBy" uuid, "isDeleted" boolean NOT NULL DEFAULT false, "version" text NOT NULL DEFAULT '1.0.0', "companyId" uuid NOT NULL, "name" character varying(100) NOT NULL, "orientation" character varying(50) NOT NULL DEFAULT 'LANDSCAPE', "width" integer DEFAULT '1920', "height" integer DEFAULT '1080', "zonesJson" jsonb NOT NULL, CONSTRAINT "PK_f2331b0ed523c5c349652fffc7e" PRIMARY KEY ("id"))`,
     );
     await queryRunner.query(
       `CREATE TABLE "medias" ("id" uuid NOT NULL DEFAULT uuid_generate_v4(), "createdAt" TIMESTAMP WITH TIME ZONE NOT NULL DEFAULT now(), "createdBy" uuid, "updatedAt" TIMESTAMP WITH TIME ZONE DEFAULT now(), "updatedBy" uuid, "isDeleted" boolean NOT NULL DEFAULT false, "version" text NOT NULL DEFAULT '1.0.0', "companyId" uuid NOT NULL, "name" character varying(255) NOT NULL, "fileUrl" text NOT NULL, "fileType" character varying(50) NOT NULL, "fileSize" bigint NOT NULL, "duration" integer NOT NULL DEFAULT '0', "checksum" character varying(64), CONSTRAINT "PK_f27321557a66cd4fae9bc1ed6e7" PRIMARY KEY ("id"))`,
@@ -56,13 +68,22 @@ export class AddDatabaseV11785059127492 implements MigrationInterface {
       `CREATE TABLE "playlist_items" ("id" uuid NOT NULL DEFAULT uuid_generate_v4(), "createdAt" TIMESTAMP WITH TIME ZONE NOT NULL DEFAULT now(), "createdBy" uuid, "updatedAt" TIMESTAMP WITH TIME ZONE DEFAULT now(), "updatedBy" uuid, "isDeleted" boolean NOT NULL DEFAULT false, "version" text NOT NULL DEFAULT '1.0.0', "playlistId" uuid NOT NULL, "mediaId" uuid NOT NULL, "zoneId" character varying(50) NOT NULL, "sortOrder" integer NOT NULL, "displayDuration" integer NOT NULL, CONSTRAINT "PK_7611a5dd2c94a803c58ccfc65f4" PRIMARY KEY ("id"))`,
     );
     await queryRunner.query(
-      `CREATE TABLE "playlist_targets" ("id" uuid NOT NULL DEFAULT uuid_generate_v4(), "createdAt" TIMESTAMP WITH TIME ZONE NOT NULL DEFAULT now(), "createdBy" uuid, "updatedAt" TIMESTAMP WITH TIME ZONE DEFAULT now(), "updatedBy" uuid, "isDeleted" boolean NOT NULL DEFAULT false, "version" text NOT NULL DEFAULT '1.0.0', "playlistId" uuid NOT NULL, "targetType" character varying(50) NOT NULL, "deviceId" uuid, "branchId" uuid, "deviceGroupId" uuid, "startDate" date NOT NULL, "endDate" date NOT NULL, "startTime" TIME NOT NULL DEFAULT '00:00:00', "endTime" TIME NOT NULL DEFAULT '23:59:59', "repeatDays" character varying(20) NOT NULL, "priority" integer NOT NULL DEFAULT '1', "isActive" boolean NOT NULL DEFAULT true, "device_groupId" uuid, CONSTRAINT "PK_299ec8cb821262f271a2e47fd4f" PRIMARY KEY ("id"))`,
+      `CREATE TABLE "playlist_targets" ("id" uuid NOT NULL DEFAULT uuid_generate_v4(), "createdAt" TIMESTAMP WITH TIME ZONE NOT NULL DEFAULT now(), "createdBy" uuid, "updatedAt" TIMESTAMP WITH TIME ZONE DEFAULT now(), "updatedBy" uuid, "isDeleted" boolean NOT NULL DEFAULT false, "version" text NOT NULL DEFAULT '1.0.0', "playlistId" uuid NOT NULL, "timeSlotId" uuid, "targetType" character varying(50) NOT NULL, "deviceId" uuid, "branchId" uuid, "deviceGroupId" uuid, "startDate" TIMESTAMP WITH TIME ZONE NOT NULL, "endDate" TIMESTAMP WITH TIME ZONE NOT NULL, "recurrenceType" character varying(20) NOT NULL DEFAULT 'NONE', "recurrenceInterval" integer, "recurrenceDaysOfWeek" character varying(20), "recurrenceEndDate" TIMESTAMP WITH TIME ZONE, "priority" integer NOT NULL DEFAULT '1', "isActive" boolean NOT NULL DEFAULT true, "eventName" character varying(200), CONSTRAINT "PK_299ec8cb821262f271a2e47fd4f" PRIMARY KEY ("id"))`,
+    );
+    await queryRunner.query(
+      `CREATE INDEX "IDX_PlaylistTarget_Branch" ON "playlist_targets"  ("branchId", "startDate", "endDate") `,
+    );
+    await queryRunner.query(
+      `CREATE INDEX "IDX_PlaylistTarget_Device" ON "playlist_targets"  ("deviceId", "startDate", "endDate") `,
     );
     await queryRunner.query(
       `CREATE TABLE "playlists" ("id" uuid NOT NULL DEFAULT uuid_generate_v4(), "createdAt" TIMESTAMP WITH TIME ZONE NOT NULL DEFAULT now(), "createdBy" uuid, "updatedAt" TIMESTAMP WITH TIME ZONE DEFAULT now(), "updatedBy" uuid, "isDeleted" boolean NOT NULL DEFAULT false, "version" text NOT NULL DEFAULT '1.0.0', "companyId" uuid NOT NULL, "layoutId" uuid NOT NULL, "name" character varying(100) NOT NULL, "approvalStatus" character varying(50) NOT NULL DEFAULT 'DRAFT', "approvedBy" uuid, "approvedAt" TIMESTAMP WITH TIME ZONE, CONSTRAINT "PK_a4597f4189a75d20507f3f7ef0d" PRIMARY KEY ("id"))`,
     );
     await queryRunner.query(
       `CREATE TABLE "proof_of_plays" ("id" uuid NOT NULL DEFAULT uuid_generate_v4(), "createdAt" TIMESTAMP WITH TIME ZONE NOT NULL DEFAULT now(), "createdBy" uuid, "updatedAt" TIMESTAMP WITH TIME ZONE DEFAULT now(), "updatedBy" uuid, "isDeleted" boolean NOT NULL DEFAULT false, "version" text NOT NULL DEFAULT '1.0.0', "deviceId" uuid NOT NULL, "mediaId" uuid NOT NULL, "playlistId" uuid, "playedAt" TIMESTAMP WITH TIME ZONE NOT NULL, "durationServed" integer NOT NULL, "status" character varying(50) NOT NULL DEFAULT 'SUCCESS', CONSTRAINT "PK_8ba450f068b4681e28ada93fbf9" PRIMARY KEY ("id"))`,
+    );
+    await queryRunner.query(
+      `CREATE INDEX "IDX_ProofOfPlay_Device_Played" ON "proof_of_plays"  ("deviceId", "playedAt") `,
     );
     await queryRunner.query(
       `CREATE TABLE "remote_screenshots" ("id" uuid NOT NULL DEFAULT uuid_generate_v4(), "createdAt" TIMESTAMP WITH TIME ZONE NOT NULL DEFAULT now(), "createdBy" uuid, "updatedAt" TIMESTAMP WITH TIME ZONE DEFAULT now(), "updatedBy" uuid, "isDeleted" boolean NOT NULL DEFAULT false, "version" text NOT NULL DEFAULT '1.0.0', "deviceId" uuid NOT NULL, "imageUrl" text NOT NULL, CONSTRAINT "PK_7ff76e2fc33960ae7e426c68d61" PRIMARY KEY ("id"))`,
@@ -74,19 +95,28 @@ export class AddDatabaseV11785059127492 implements MigrationInterface {
       `CREATE UNIQUE INDEX "IDX_Role_Company_Code" ON "roles"  ("companyId", "code") `,
     );
     await queryRunner.query(
+      `CREATE TABLE "screen_resolutions" ("id" uuid NOT NULL DEFAULT uuid_generate_v4(), "createdAt" TIMESTAMP WITH TIME ZONE NOT NULL DEFAULT now(), "createdBy" uuid, "updatedAt" TIMESTAMP WITH TIME ZONE DEFAULT now(), "updatedBy" uuid, "isDeleted" boolean NOT NULL DEFAULT false, "version" text NOT NULL DEFAULT '1.0.0', "value" character varying(20) NOT NULL, "label" character varying(200) NOT NULL, "width" integer NOT NULL, "height" integer NOT NULL, "orientation" character varying(20) NOT NULL, CONSTRAINT "PK_60f4c380d27cc22e869f077c06f" PRIMARY KEY ("id"))`,
+    );
+    await queryRunner.query(
+      `CREATE TABLE "time_slots" ("id" uuid NOT NULL DEFAULT uuid_generate_v4(), "createdAt" TIMESTAMP WITH TIME ZONE NOT NULL DEFAULT now(), "createdBy" uuid, "updatedAt" TIMESTAMP WITH TIME ZONE DEFAULT now(), "updatedBy" uuid, "isDeleted" boolean NOT NULL DEFAULT false, "version" text NOT NULL DEFAULT '1.0.0', "name" character varying(200) NOT NULL, "startTime" TIME NOT NULL, "endTime" TIME NOT NULL, "description" text, "exceptions" jsonb, CONSTRAINT "PK_f87c73d8648c3f3f297adba3cb8" PRIMARY KEY ("id"))`,
+    );
+    await queryRunner.query(
       `CREATE TABLE "user_roles" ("id" uuid NOT NULL DEFAULT uuid_generate_v4(), "createdAt" TIMESTAMP WITH TIME ZONE NOT NULL DEFAULT now(), "createdBy" uuid, "updatedAt" TIMESTAMP WITH TIME ZONE DEFAULT now(), "updatedBy" uuid, "isDeleted" boolean NOT NULL DEFAULT false, "version" text NOT NULL DEFAULT '1.0.0', "userId" uuid NOT NULL, "roleId" uuid NOT NULL, "isActive" boolean NOT NULL DEFAULT true, "assignedDate" TIMESTAMP WITH TIME ZONE, "note" text, CONSTRAINT "PK_8acd5cf26ebd158416f477de799" PRIMARY KEY ("id"))`,
     );
     await queryRunner.query(
       `CREATE UNIQUE INDEX "IDX_UserRole_Unique" ON "user_roles"  ("userId", "roleId") `,
     );
     await queryRunner.query(
-      `CREATE TABLE "user_tokens" ("id" uuid NOT NULL DEFAULT uuid_generate_v4(), "createdAt" TIMESTAMP WITH TIME ZONE NOT NULL DEFAULT now(), "createdBy" uuid, "updatedAt" TIMESTAMP WITH TIME ZONE DEFAULT now(), "updatedBy" uuid, "isDeleted" boolean NOT NULL DEFAULT false, "version" text NOT NULL DEFAULT '1.0.0', "userId" uuid NOT NULL, "accessToken" text, "refreshToken" text, "ipAddress" text, "clientType" character varying(100), "tokenId" character varying(100), "note" text, CONSTRAINT "PK_63764db9d9aaa4af33e07b2f4bf" PRIMARY KEY ("id"))`,
+      `CREATE TABLE "user_tokens" ("id" uuid NOT NULL DEFAULT uuid_generate_v4(), "createdAt" TIMESTAMP WITH TIME ZONE NOT NULL DEFAULT now(), "createdBy" uuid, "updatedAt" TIMESTAMP WITH TIME ZONE DEFAULT now(), "updatedBy" uuid, "isDeleted" boolean NOT NULL DEFAULT false, "version" text NOT NULL DEFAULT '1.0.0', "userId" uuid NOT NULL, "accessTokenHash" text, "refreshTokenHash" text, "ipAddress" text, "clientType" character varying(100), "tokenId" character varying(100), "note" text, "userAgent" text, "browser" character varying(50), "browserVersion" character varying(50), "osVersion" character varying(50), "deviceType" character varying(30), "country" character varying(100), "countryCode" character varying(10), "region" character varying(100), "city" character varying(100), "latitude" numeric(10,7), "longitude" numeric(10,7), "timezone" character varying(100), "isp" character varying(255), "loginLocation" text, "lastActiveAt" TIMESTAMP WITH TIME ZONE, CONSTRAINT "PK_63764db9d9aaa4af33e07b2f4bf" PRIMARY KEY ("id"))`,
     );
     await queryRunner.query(
-      `CREATE TABLE "users" ("id" uuid NOT NULL DEFAULT uuid_generate_v4(), "createdAt" TIMESTAMP WITH TIME ZONE NOT NULL DEFAULT now(), "createdBy" uuid, "updatedAt" TIMESTAMP WITH TIME ZONE DEFAULT now(), "updatedBy" uuid, "isDeleted" boolean NOT NULL DEFAULT false, "version" text NOT NULL DEFAULT '1.0.0', "companyId" uuid NOT NULL, "branchId" uuid, "username" character varying NOT NULL, "password" character varying NOT NULL, "full_name" character varying(100), "email" character varying(100), "phone" character varying(20), "status" character varying(50) NOT NULL DEFAULT 'ACTIVE', "isAdmin" boolean NOT NULL DEFAULT false, "lastLoginAt" TIMESTAMP WITH TIME ZONE, "employeeId" uuid, CONSTRAINT "UQ_fe0bb3f6520ee0469504521e710" UNIQUE ("username"), CONSTRAINT "PK_a3ffb1c0c8416b9fc6f907b7433" PRIMARY KEY ("id"))`,
+      `CREATE TABLE "users" ("id" uuid NOT NULL DEFAULT uuid_generate_v4(), "createdAt" TIMESTAMP WITH TIME ZONE NOT NULL DEFAULT now(), "createdBy" uuid, "updatedAt" TIMESTAMP WITH TIME ZONE DEFAULT now(), "updatedBy" uuid, "isDeleted" boolean NOT NULL DEFAULT false, "version" text NOT NULL DEFAULT '1.0.0', "companyId" uuid, "branchId" uuid, "username" character varying NOT NULL, "password" character varying NOT NULL, "fullName" character varying(100), "email" character varying(100), "phone" character varying(20), "status" character varying(50) NOT NULL DEFAULT 'ACTIVE', "isAdmin" boolean NOT NULL DEFAULT false, "lastLoginAt" TIMESTAMP WITH TIME ZONE, "employeeId" uuid, CONSTRAINT "UQ_fe0bb3f6520ee0469504521e710" UNIQUE ("username"), CONSTRAINT "PK_a3ffb1c0c8416b9fc6f907b7433" PRIMARY KEY ("id"))`,
     );
     await queryRunner.query(
-      `CREATE TABLE "branches" ("id" uuid NOT NULL DEFAULT uuid_generate_v4(), "createdAt" TIMESTAMP WITH TIME ZONE NOT NULL DEFAULT now(), "createdBy" uuid, "updatedAt" TIMESTAMP WITH TIME ZONE DEFAULT now(), "updatedBy" uuid, "isDeleted" boolean NOT NULL DEFAULT false, "version" text NOT NULL DEFAULT '1.0.0', "companyId" uuid NOT NULL, "code" character varying(255) NOT NULL, "name" character varying(255) NOT NULL, "address" text, "phone" character varying(20), "timezone" character varying(50) NOT NULL DEFAULT 'Asia/Ho_Chi_Minh', CONSTRAINT "UQ_9c06cbb83feb2f0be6263bd47ee" UNIQUE ("code"), CONSTRAINT "PK_7f37d3b42defea97f1df0d19535" PRIMARY KEY ("id"))`,
+      `CREATE TABLE "blocked_devices" ("id" uuid NOT NULL DEFAULT uuid_generate_v4(), "createdAt" TIMESTAMP WITH TIME ZONE NOT NULL DEFAULT now(), "createdBy" uuid, "updatedAt" TIMESTAMP WITH TIME ZONE DEFAULT now(), "updatedBy" uuid, "isDeleted" boolean NOT NULL DEFAULT false, "version" text NOT NULL DEFAULT '1.0.0', "tokenId" character varying(100) NOT NULL, "userId" uuid, "ipAddress" text, "clientType" character varying(100), "note" text, "blockedBy" uuid, "reason" text, CONSTRAINT "UQ_3732ee43ba40ae5675762a111c9" UNIQUE ("tokenId"), CONSTRAINT "PK_32be6457863f09956f6f8897890" PRIMARY KEY ("id"))`,
+    );
+    await queryRunner.query(
+      `ALTER TABLE "branches" ADD CONSTRAINT "FK_a35729a94e7280cbebaaa541a20" FOREIGN KEY ("companyId") REFERENCES "companies"("id") ON DELETE CASCADE ON UPDATE NO ACTION`,
     );
     await queryRunner.query(
       `ALTER TABLE "departments" ADD CONSTRAINT "FK_d8edd5f44c26d7451d7986c5235" FOREIGN KEY ("companyId") REFERENCES "companies"("id") ON DELETE CASCADE ON UPDATE NO ACTION`,
@@ -96,6 +126,9 @@ export class AddDatabaseV11785059127492 implements MigrationInterface {
     );
     await queryRunner.query(
       `ALTER TABLE "departments" ADD CONSTRAINT "FK_8d950a31296997bf8510af7b13c" FOREIGN KEY ("parentDepartmentId") REFERENCES "departments"("id") ON DELETE SET NULL ON UPDATE NO ACTION`,
+    );
+    await queryRunner.query(
+      `ALTER TABLE "devices" ADD CONSTRAINT "FK_9922016264ac9e5cd0847c2494c" FOREIGN KEY ("screenResolutionId") REFERENCES "screen_resolutions"("id") ON DELETE SET NULL ON UPDATE NO ACTION`,
     );
     await queryRunner.query(
       `ALTER TABLE "devices" ADD CONSTRAINT "FK_0b06457274d1f798765e0f54894" FOREIGN KEY ("branchId") REFERENCES "branches"("id") ON DELETE CASCADE ON UPDATE NO ACTION`,
@@ -167,13 +200,16 @@ export class AddDatabaseV11785059127492 implements MigrationInterface {
       `ALTER TABLE "playlist_targets" ADD CONSTRAINT "FK_f4c64226d91d514acc71e7bf7db" FOREIGN KEY ("playlistId") REFERENCES "playlists"("id") ON DELETE CASCADE ON UPDATE NO ACTION`,
     );
     await queryRunner.query(
+      `ALTER TABLE "playlist_targets" ADD CONSTRAINT "FK_5a84e3b66bfdb0358a108cb6556" FOREIGN KEY ("timeSlotId") REFERENCES "time_slots"("id") ON DELETE SET NULL ON UPDATE NO ACTION`,
+    );
+    await queryRunner.query(
       `ALTER TABLE "playlist_targets" ADD CONSTRAINT "FK_db1395bcd125a70cc41686d4c45" FOREIGN KEY ("deviceId") REFERENCES "devices"("id") ON DELETE CASCADE ON UPDATE NO ACTION`,
     );
     await queryRunner.query(
       `ALTER TABLE "playlist_targets" ADD CONSTRAINT "FK_1b2136c8c78e1ce532da298a036" FOREIGN KEY ("branchId") REFERENCES "branches"("id") ON DELETE CASCADE ON UPDATE NO ACTION`,
     );
     await queryRunner.query(
-      `ALTER TABLE "playlist_targets" ADD CONSTRAINT "FK_ad497940ea07b7fad5759b83941" FOREIGN KEY ("device_groupId") REFERENCES "device_groups"("id") ON DELETE CASCADE ON UPDATE NO ACTION`,
+      `ALTER TABLE "playlist_targets" ADD CONSTRAINT "FK_0d3224dc8002c6ec2d9ce998e09" FOREIGN KEY ("deviceGroupId") REFERENCES "device_groups"("id") ON DELETE CASCADE ON UPDATE NO ACTION`,
     );
     await queryRunner.query(
       `ALTER TABLE "playlists" ADD CONSTRAINT "FK_c278462449da5ad93e9471b2c4f" FOREIGN KEY ("companyId") REFERENCES "companies"("id") ON DELETE CASCADE ON UPDATE NO ACTION`,
@@ -218,13 +254,13 @@ export class AddDatabaseV11785059127492 implements MigrationInterface {
       `ALTER TABLE "users" ADD CONSTRAINT "FK_a7191f881489123fab6c8e52738" FOREIGN KEY ("employeeId") REFERENCES "employees"("id") ON DELETE SET NULL ON UPDATE NO ACTION`,
     );
     await queryRunner.query(
-      `ALTER TABLE "branches" ADD CONSTRAINT "FK_a35729a94e7280cbebaaa541a20" FOREIGN KEY ("companyId") REFERENCES "companies"("id") ON DELETE CASCADE ON UPDATE NO ACTION`,
+      `ALTER TABLE "blocked_devices" ADD CONSTRAINT "FK_8b0b1503a9a3db3e858b0a97a39" FOREIGN KEY ("userId") REFERENCES "users"("id") ON DELETE SET NULL ON UPDATE NO ACTION`,
     );
   }
 
   public async down(queryRunner: QueryRunner): Promise<void> {
     await queryRunner.query(
-      `ALTER TABLE "branches" DROP CONSTRAINT "FK_a35729a94e7280cbebaaa541a20"`,
+      `ALTER TABLE "blocked_devices" DROP CONSTRAINT "FK_8b0b1503a9a3db3e858b0a97a39"`,
     );
     await queryRunner.query(
       `ALTER TABLE "users" DROP CONSTRAINT "FK_a7191f881489123fab6c8e52738"`,
@@ -269,13 +305,16 @@ export class AddDatabaseV11785059127492 implements MigrationInterface {
       `ALTER TABLE "playlists" DROP CONSTRAINT "FK_c278462449da5ad93e9471b2c4f"`,
     );
     await queryRunner.query(
-      `ALTER TABLE "playlist_targets" DROP CONSTRAINT "FK_ad497940ea07b7fad5759b83941"`,
+      `ALTER TABLE "playlist_targets" DROP CONSTRAINT "FK_0d3224dc8002c6ec2d9ce998e09"`,
     );
     await queryRunner.query(
       `ALTER TABLE "playlist_targets" DROP CONSTRAINT "FK_1b2136c8c78e1ce532da298a036"`,
     );
     await queryRunner.query(
       `ALTER TABLE "playlist_targets" DROP CONSTRAINT "FK_db1395bcd125a70cc41686d4c45"`,
+    );
+    await queryRunner.query(
+      `ALTER TABLE "playlist_targets" DROP CONSTRAINT "FK_5a84e3b66bfdb0358a108cb6556"`,
     );
     await queryRunner.query(
       `ALTER TABLE "playlist_targets" DROP CONSTRAINT "FK_f4c64226d91d514acc71e7bf7db"`,
@@ -347,6 +386,9 @@ export class AddDatabaseV11785059127492 implements MigrationInterface {
       `ALTER TABLE "devices" DROP CONSTRAINT "FK_0b06457274d1f798765e0f54894"`,
     );
     await queryRunner.query(
+      `ALTER TABLE "devices" DROP CONSTRAINT "FK_9922016264ac9e5cd0847c2494c"`,
+    );
+    await queryRunner.query(
       `ALTER TABLE "departments" DROP CONSTRAINT "FK_8d950a31296997bf8510af7b13c"`,
     );
     await queryRunner.query(
@@ -355,16 +397,26 @@ export class AddDatabaseV11785059127492 implements MigrationInterface {
     await queryRunner.query(
       `ALTER TABLE "departments" DROP CONSTRAINT "FK_d8edd5f44c26d7451d7986c5235"`,
     );
-    await queryRunner.query(`DROP TABLE "branches"`);
+    await queryRunner.query(
+      `ALTER TABLE "branches" DROP CONSTRAINT "FK_a35729a94e7280cbebaaa541a20"`,
+    );
+    await queryRunner.query(`DROP TABLE "blocked_devices"`);
     await queryRunner.query(`DROP TABLE "users"`);
     await queryRunner.query(`DROP TABLE "user_tokens"`);
     await queryRunner.query(`DROP INDEX "public"."IDX_UserRole_Unique"`);
     await queryRunner.query(`DROP TABLE "user_roles"`);
+    await queryRunner.query(`DROP TABLE "time_slots"`);
+    await queryRunner.query(`DROP TABLE "screen_resolutions"`);
     await queryRunner.query(`DROP INDEX "public"."IDX_Role_Company_Code"`);
     await queryRunner.query(`DROP TABLE "roles"`);
     await queryRunner.query(`DROP TABLE "remote_screenshots"`);
+    await queryRunner.query(
+      `DROP INDEX "public"."IDX_ProofOfPlay_Device_Played"`,
+    );
     await queryRunner.query(`DROP TABLE "proof_of_plays"`);
     await queryRunner.query(`DROP TABLE "playlists"`);
+    await queryRunner.query(`DROP INDEX "public"."IDX_PlaylistTarget_Device"`);
+    await queryRunner.query(`DROP INDEX "public"."IDX_PlaylistTarget_Branch"`);
     await queryRunner.query(`DROP TABLE "playlist_targets"`);
     await queryRunner.query(`DROP TABLE "playlist_items"`);
     await queryRunner.query(`DROP TABLE "medias"`);
@@ -372,6 +424,9 @@ export class AddDatabaseV11785059127492 implements MigrationInterface {
     await queryRunner.query(`DROP TABLE "employees"`);
     await queryRunner.query(`DROP TABLE "emergency_broadcasts"`);
     await queryRunner.query(`DROP TABLE "device_pairing_codes"`);
+    await queryRunner.query(
+      `DROP INDEX "public"."IDX_DeviceHeartbeat_Device_Created"`,
+    );
     await queryRunner.query(`DROP TABLE "device_heartbeats"`);
     await queryRunner.query(`DROP TABLE "device_groups"`);
     await queryRunner.query(`DROP TABLE "device_credentials"`);
@@ -383,6 +438,11 @@ export class AddDatabaseV11785059127492 implements MigrationInterface {
     await queryRunner.query(`DROP TABLE "devices"`);
     await queryRunner.query(`DROP TABLE "departments"`);
     await queryRunner.query(`DROP TABLE "companies"`);
+    await queryRunner.query(`DROP TABLE "branches"`);
+    await queryRunner.query(
+      `DROP INDEX "public"."IDX_71a0681e9b1a1c22a6dea194f9"`,
+    );
+    await queryRunner.query(`DROP TABLE "app_releases"`);
     await queryRunner.query(`DROP INDEX "public"."IDX_Function"`);
     await queryRunner.query(`DROP TABLE "action_logs"`);
   }

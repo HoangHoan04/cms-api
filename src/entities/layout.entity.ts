@@ -7,8 +7,8 @@ import { BaseEntity } from './base.entity';
 @Entity('layouts')
 export class LayoutEntity extends BaseEntity {
   @ApiProperty({ description: 'ID công ty sở hữu bố cục (layout)' })
-  @Column({ type: 'uuid', nullable: false })
-  companyId: string;
+  @Column({ type: 'uuid', nullable: true })
+  companyId?: string;
 
   @ApiProperty({ description: 'Tên bố cục chia vùng màn hình' })
   @Column({ type: 'varchar', length: 100, nullable: false })

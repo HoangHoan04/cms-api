@@ -1,6 +1,6 @@
 import moment from 'moment';
 import * as QRCode from 'qrcode';
-import { Raw } from 'typeorm';
+import { Between, LessThanOrEqual, MoreThanOrEqual, Raw } from 'typeorm';
 import { RoleGroup } from '~/common/enums/permission.enum';
 import { Action, TreeNode } from '~/modules/role/role.service';
 
@@ -95,12 +95,25 @@ class CoreHelper {
     }
   }
 
-  getFirstDay(date: Date): Date {
+  getFirstDay(date: Date | string): Date {
     return new Date(new Date(date).setHours(0, 0, 0, 0));
   }
 
-  getLastDay(date: Date): Date {
+  getLastDay(date: Date | string): Date {
     return new Date(new Date(date).setHours(23, 59, 59, 999));
+  }
+
+  getDateRangeFilter(fromDate?: Date | string, toDate?: Date | string) {
+    if (fromDate && toDate) {
+      return Between(this.getFirstDay(fromDate), this.getLastDay(toDate));
+    }
+    if (fromDate) {
+      return MoreThanOrEqual(this.getFirstDay(fromDate));
+    }
+    if (toDate) {
+      return LessThanOrEqual(this.getLastDay(toDate));
+    }
+    return undefined;
   }
 
   getLastDayOfMonth(date: Date) {

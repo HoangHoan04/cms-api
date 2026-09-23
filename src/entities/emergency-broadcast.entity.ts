@@ -13,8 +13,8 @@ import { BaseEntity } from './base.entity';
 @Entity('emergency_broadcasts')
 export class EmergencyBroadcastEntity extends BaseEntity {
   @ApiProperty({ description: 'ID công ty sở hữu thông báo khẩn cấp' })
-  @Column({ type: 'uuid', nullable: false })
-  companyId: string;
+  @Column({ type: 'uuid', nullable: true })
+  companyId?: string;
 
   @ApiProperty({
     description: 'ID media (nội dung/hình ảnh/video) dùng để phát khẩn cấp',

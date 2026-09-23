@@ -1,10 +1,13 @@
 import {
   BadRequestException,
   Injectable,
+  InternalServerErrorException,
   Logger,
   NotFoundException,
 } from '@nestjs/common';
 import { instanceToPlain } from 'class-transformer';
+import { createHash } from 'crypto';
+import { existsSync, promises as fsPromises } from 'fs';
 import { FindOptionsWhere, ILike } from 'typeorm';
 import { v4 as uuidv4 } from 'uuid';
 import { EActionLogEnum } from '~/common/enums';
@@ -12,10 +15,14 @@ import { IdDto, PaginationDto, UserDto } from '~/dto';
 import { MediaEntity } from '~/entities';
 import { MediaRepository } from '~/repositories';
 import { ActionLogService } from '../action-log/action-log.service';
+import { UploadFileService } from '../upload-file/upload-file.service';
+import { YoutubeAudioResult } from '../youtube-video/interfaces';
+import { YoutubeAudioService } from '../youtube-video/youtube-audio.service';
 import { VideoOptimizeService } from './video-optimize.service';
 import {
   CreateMediaDto,
   FilterMediaDto,
+  ImportYoutubeDto,
   UpdateMediaDto,
   UpdateMediaStatusDto,
 } from './dto';
@@ -39,6 +46,8 @@ export class MediaService {
     private readonly repo: MediaRepository,
     private readonly actionLogService: ActionLogService,
     private readonly videoOptimize: VideoOptimizeService,
+    private readonly youtubeService: YoutubeAudioService,
+    private readonly uploadFileService: UploadFileService,
   ) {}
 
   private extensionOf(url: string): string {
@@ -94,9 +103,10 @@ export class MediaService {
   }
 
   async pagination(user: UserDto, data: PaginationDto<FilterMediaDto>) {
-    const whereCon: FindOptionsWhere<MediaEntity> = {
-      companyId: user.companyId,
-    };
+    const whereCon: FindOptionsWhere<MediaEntity> = {};
+    if (user.companyId) {
+      whereCon.companyId = user.companyId;
+    }
 
     if (data.where?.name) whereCon.name = ILike(`%${data.where.name}%`);
     if (data.where?.fileType !== undefined && data.where.fileType !== '')
@@ -125,7 +135,7 @@ export class MediaService {
 
     const media = new MediaEntity();
     media.id = uuidv4();
-    media.companyId = user.companyId;
+    media.companyId = user.companyId || undefined;
     media.name = dto.name;
     media.fileUrl = dto.fileUrl;
     media.fileType = dto.fileType;
@@ -219,8 +229,12 @@ export class MediaService {
   }
 
   async selectBox(user: UserDto) {
+    const whereCon: FindOptionsWhere<MediaEntity> = { isDeleted: false };
+    if (user.companyId) {
+      whereCon.companyId = user.companyId;
+    }
     const list = await this.repo.find({
-      where: { companyId: user.companyId, isDeleted: false },
+      where: whereCon,
       select: {
         id: true,
         name: true,
@@ -232,4 +246,111 @@ export class MediaService {
     });
     return { message: 'Thành công', data: list };
   }
+
+  async getYoutubeInfo(url: string) {
+    if (!url?.trim()) {
+      throw new BadRequestException('URL YouTube không được để trống');
+    }
+    const info = await this.youtubeService.getInfo(url.trim());
+    return { message: 'Lấy thông tin YouTube thành công', data: info };
+  }
+
+  async importYoutube(user: UserDto, dto: ImportYoutubeDto) {
+    if (!dto.youtubeUrl?.trim()) {
+      throw new BadRequestException('URL YouTube không được để trống');
+    }
+
+    const mode = dto.mode || 'video';
+    const quality = dto.quality || '720p';
+    this.logger.log(`[importYoutube] Bắt đầu tải ${mode} (${quality}) từ ${dto.youtubeUrl}`);
+
+    let dlResult: YoutubeAudioResult;
+    try {
+      if (mode === 'audio') {
+        dlResult = await this.youtubeService.downloadAudio(dto.youtubeUrl, undefined, {
+          mode: 'audio',
+          quality,
+          maxDurationSeconds: 1800,
+        });
+      } else {
+        dlResult = await this.youtubeService.downloadVideo(dto.youtubeUrl, undefined, {
+          mode: 'video',
+          quality,
+          maxDurationSeconds: 1800,
+        });
+      }
+    } catch (err: any) {
+      this.logger.error(`[importYoutube] Tải từ YouTube thất bại: ${err.message}`);
+      throw new BadRequestException(
+        `Không thể tải từ YouTube: ${err.message || err}`,
+      );
+    }
+
+    if (!dlResult.filePath || !existsSync(dlResult.filePath)) {
+      throw new InternalServerErrorException(
+        'Không tìm thấy file sau khi tải về từ YouTube',
+      );
+    }
+
+    try {
+      let checksum = dlResult.checksum;
+      let fileSize = dlResult.fileSize;
+      if (!checksum || !fileSize) {
+        const fileBuffer = await fsPromises.readFile(dlResult.filePath);
+        checksum = checksum || createHash('sha256').update(fileBuffer).digest('hex');
+        fileSize = fileSize || fileBuffer.length;
+      }
+
+      const mimeType =
+        dlResult.mimeType || (mode === 'audio' ? 'audio/mpeg' : 'video/mp4');
+      const uploadRes = mode === 'audio'
+        ? await this.uploadFileService.uploadAudioFromFilePath(
+            dlResult.filePath,
+            'cms-media-youtube',
+            mimeType,
+          )
+        : await this.uploadFileService.uploadVideoFromFilePath(
+            dlResult.filePath,
+            'cms-media-youtube',
+            mimeType,
+          );
+
+      const media = this.repo.create({
+        id: uuidv4(),
+        name: dto.name?.trim() || dlResult.info.title || 'YouTube Video',
+        fileUrl: uploadRes.fileUrl,
+        fileType: mode === 'audio' ? 'AUDIO' : 'VIDEO',
+        fileSize,
+        duration: dlResult.info.durationSeconds || undefined,
+        checksum,
+        companyId: user.companyId || undefined,
+        createdBy: user.id,
+      });
+
+      const saved = await this.repo.save(media);
+
+      await this.actionLogService.create({
+        functionId: saved.id,
+        functionType: 'MediaEntity',
+        actionType: EActionLogEnum.CREATE.code,
+        createdByCode: user.id,
+        createdByName: user.fullName || user.email,
+        createdNote: `Nhập media từ YouTube: ${saved.name}`,
+        newValue: instanceToPlain(saved),
+      });
+
+      return { message: 'Tải và nhập media từ YouTube thành công', data: saved };
+    } finally {
+      try {
+        if (dlResult.filePath && existsSync(dlResult.filePath)) {
+          await fsPromises.rm(dlResult.filePath, { force: true });
+        }
+      } catch (cleanupErr) {
+        this.logger.warn(
+          `Không thể xóa file tạm ${dlResult.filePath}: ${cleanupErr}`,
+        );
+      }
+    }
+  }
 }
+

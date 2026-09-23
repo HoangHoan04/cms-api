@@ -18,8 +18,8 @@ export class DepartmentEntity extends BaseEntity {
   description?: string;
 
   @ApiProperty({ description: 'ID công ty sở hữu phòng ban' })
-  @Column({ type: 'uuid', nullable: false })
-  companyId: string;
+  @Column({ type: 'uuid', nullable: true })
+  companyId?: string;
 
   @ManyToOne(() => CompanyEntity, (company) => company.departments, {
     onDelete: 'CASCADE',

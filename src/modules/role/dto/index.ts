@@ -25,7 +25,6 @@ export class PermissionRoleUpdateDto {
 
 export class RoleCreateDto {
   @ApiProperty({ description: 'Id công ty' })
-  @IsNotEmpty()
   @IsUUID()
   companyId: string;
 

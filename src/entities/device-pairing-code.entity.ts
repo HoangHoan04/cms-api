@@ -23,7 +23,7 @@ export class DevicePairingCodeEntity extends BaseEntity {
   osType?: string;
 
   @ApiProperty({ description: 'Địa chỉ IP của Player khi xin mã' })
-  @Column({ type: 'varchar', length: 45, nullable: true, name: 'ipAddress' })
+  @Column({ type: 'varchar', length: 45, nullable: true })
   ipAddress?: string;
 
   @ApiProperty({ description: 'ID chi nhánh' })
@@ -42,24 +42,23 @@ export class DevicePairingCodeEntity extends BaseEntity {
     type: 'varchar',
     length: 50,
     default: EPairingStatusEnum.PENDING.code,
-    name: 'status',
   })
   status: string;
 
   @ApiProperty({ description: 'Thời điểm hết hạn của mã pairing' })
-  @Column({ type: 'timestamptz', nullable: false, name: 'expiresAt' })
+  @Column({ type: 'timestamptz', nullable: false })
   expiresAt: Date;
 
   @ApiProperty({ description: 'Thời điểm mã pairing được sử dụng' })
-  @Column({ type: 'timestamptz', nullable: true, name: 'usedAt' })
+  @Column({ type: 'timestamptz', nullable: true })
   usedAt?: Date;
 
   @ApiProperty({ description: 'Access token được cấp khi pairing thành công' })
-  @Column({ type: 'text', nullable: true, name: 'accessToken' })
+  @Column({ type: 'text', nullable: true })
   accessToken?: string;
 
   @ApiProperty({ description: 'Refresh token được cấp khi pairing thành công' })
-  @Column({ type: 'text', nullable: true, name: 'refreshToken' })
+  @Column({ type: 'text', nullable: true })
   refreshToken?: string;
 
   @ManyToOne(() => BranchEntity, (branch) => branch.pairingCodes, {
