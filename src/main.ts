@@ -67,6 +67,12 @@ const configSwagger = (app: INestApplication) => {
 };
 
 const bootstrap = async () => {
+  if (!process.env.SYSADMIN_PASSWORD) {
+    console.error(
+      'Thiếu SYSADMIN_PASSWORD. Đặt một chuỗi dài, ngẫu nhiên rồi khởi động lại.',
+    );
+    process.exit(1);
+  }
   initializeTransactionalContext();
   const app = await NestFactory.create<NestExpressApplication>(AppModule, {
     cors: { origin: '*' },

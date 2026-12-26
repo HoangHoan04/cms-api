@@ -6,6 +6,7 @@ import {
 } from '@nestjs/common';
 import * as bcrypt from 'bcrypt';
 import { instanceToPlain } from 'class-transformer';
+import { randomBytes } from 'crypto';
 import { FindOptionsWhere, ILike } from 'typeorm';
 import { v4 as uuidv4 } from 'uuid';
 import * as XLSX from 'xlsx';
@@ -99,12 +100,13 @@ export class EmployeeService {
 
     const savedEmployee = await this.repo.save(employee);
 
+    const initialPassword = randomBytes(9).toString('base64url');
     const userEntity = new UserEntity();
     userEntity.id = uuidv4();
     userEntity.companyId = dto.companyId;
     userEntity.branchId = dto.branchId;
     userEntity.username = dto.code;
-    userEntity.password = await bcrypt.hash('DA-XOA', 10);
+    userEntity.password = await bcrypt.hash(initialPassword, 10);
     userEntity.fullName = dto.fullName;
     userEntity.email = dto.email;
     userEntity.phone = dto.phone;
@@ -144,6 +146,8 @@ export class EmployeeService {
     return {
       message: 'Tạo nhân viên thành công',
       data: savedEmployee,
+      // Chỉ trả về một lần, trong cơ sở dữ liệu chỉ lưu bản băm
+      account: { username: savedUser.username, password: initialPassword },
     };
   }
 
@@ -279,6 +283,7 @@ export class EmployeeService {
 
       let successCount = 0;
       let errorCount = 0;
+      const accounts: { username: string; password: string }[] = [];
 
       for (const row of rawRows) {
         const code = String(row['Mã nhân viên'] || '').trim();
@@ -357,7 +362,7 @@ export class EmployeeService {
             }
           }
 
-          await this.create(user, {
+          const { account } = await this.create(user, {
             code,
             fullName,
             email,
@@ -370,6 +375,7 @@ export class EmployeeService {
             branchId,
             departmentId,
           });
+          accounts.push(account);
           successCount++;
         } catch (err) {
           console.error('Lỗi import nhân viên dòng Excel:', row, err);
@@ -379,7 +385,7 @@ export class EmployeeService {
 
       return {
         message: `Nhập Excel hoàn tất. Thành công: ${successCount}, Thất bại: ${errorCount}`,
-        data: { successCount, errorCount },
+        data: { successCount, errorCount, accounts },
       };
     } catch (error: any) {
       throw new BadRequestException(error?.message || 'Lỗi xử lý file Excel');
