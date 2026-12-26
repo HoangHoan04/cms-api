@@ -93,3 +93,7 @@ dayjs.extend(timezone);
 
 export const formatTimeOnly = (date: string | Date) =>
   dayjs(date).tz('Asia/Ho_Chi_Minh').format('HH:mm');
+
+/** Ngày theo giờ Việt Nam, dùng để gom số liệu báo cáo */
+export const toLocalDay = (date: Date) =>
+  dayjs(date).tz('Asia/Ho_Chi_Minh').format('YYYY-MM-DD');
