@@ -35,7 +35,8 @@ export class DisplayAvailabilityService {
     const to = filter.toDate ? new Date(filter.toDate) : new Date(now);
     to.setHours(23, 59, 59, 999);
 
-    return { from, to };
+    // Phần chưa tới của hôm nay không được tính là thời gian mất kết nối
+    return { from, to: new Date(Math.min(to.getTime(), now.getTime())) };
   }
 
   private async getFilteredDevices(filter: DisplayAvailabilityFilterDto) {
@@ -390,14 +391,16 @@ export class DisplayAvailabilityService {
       : new Date(Date.now() - 24 * 60 * 60 * 1000); // Mặc định 24h gần nhất
     const to = filter.toDate ? new Date(filter.toDate) : now;
 
-    const heartbeats = await this.heartbeatRepo.find({
+    // Lấy các mốc mới nhất, đủ cho một ngày với chu kỳ 5 phút
+    const latest = await this.heartbeatRepo.find({
       where: {
         deviceId,
         createdAt: Between(from, to),
       },
-      order: { createdAt: 'ASC' },
-      take: 200,
+      order: { createdAt: 'DESC' },
+      take: 300,
     });
+    const heartbeats = latest.reverse();
 
     return {
       message: 'Thành công',
