@@ -201,6 +201,7 @@ export class DeviceService {
       whereCon.deviceCode = ILike(`%${data.where.deviceCode}%`);
     if (data.where?.branchId !== undefined)
       whereCon.branchId = data.where.branchId;
+    if (data.where?.groupId) whereCon.groupId = data.where.groupId;
     if (data.where?.status !== undefined) whereCon.status = data.where.status;
     if ([true, false].includes(data.where?.isDeleted as boolean))
       whereCon.isDeleted = data.where?.isDeleted;
@@ -212,8 +213,29 @@ export class DeviceService {
       take: data.take,
       order: data.order || { createdAt: 'DESC' },
     });
+    const screenshots = await this.loadLatestScreenshots(list.map((d) => d.id));
 
-    return { data: list, total };
+    return {
+      data: list.map((d) => ({
+        ...d,
+        latestScreenshot: screenshots.get(d.id) ?? null,
+      })),
+      total,
+    };
+  }
+
+  /** Ảnh chụp mới nhất của từng thiết bị, lấy bằng một truy vấn */
+  private async loadLatestScreenshots(deviceIds: string[]) {
+    if (!deviceIds.length) return new Map<string, RemoteScreenshotEntity>();
+    const list = await this.screenshotRepo
+      .createQueryBuilder('s')
+      .distinctOn(['s.deviceId'])
+      .where('s.deviceId IN (:...deviceIds)', { deviceIds })
+      .andWhere('s.isDeleted = false')
+      .orderBy('s.deviceId')
+      .addOrderBy('s.createdAt', 'DESC')
+      .getMany();
+    return new Map(list.map((s) => [s.deviceId, s]));
   }
 
   async selectBox() {
@@ -727,7 +749,7 @@ export class DeviceService {
     }
 
     const now = new Date();
-    const updatePayload: Record<string, any> = {
+    const updatePayload: Partial<DeviceEntity> = {
       lastPingAt: now,
       lastLoginAt: now,
       status: EDeviceStatusEnum.ONLINE.code,
@@ -736,17 +758,12 @@ export class DeviceService {
 
     if (!device.activatedAt) updatePayload.activatedAt = now;
 
-    const telemetryFields: (keyof HeartbeatDto)[] = [
+    // Chỉ ghi các cột có trong bảng devices, thừa một trường là cả heartbeat bị lỗi 500.
+    // CPU, RAM, dung lượng trống đã lưu theo từng mốc ở bảng heartbeat.
+    const telemetryFields = [
       'appVersion',
       'ipAddress',
-      'screenResolution',
       'osType',
-      'macAddress',
-      'language',
-      'latitude',
-      'longitude',
-      'storageTotalMb',
-      'storageFreeMb',
       'screenWidth',
       'screenHeight',
       'orientation',
@@ -760,11 +777,11 @@ export class DeviceService {
       'customId',
       'currentLayoutId',
       'currentLayoutName',
-    ];
+    ] as const satisfies (keyof HeartbeatDto & keyof DeviceEntity)[];
 
     for (const field of telemetryFields) {
       if (dto[field] !== undefined && dto[field] !== null) {
-        updatePayload[field] = dto[field];
+        Object.assign(updatePayload, { [field]: dto[field] });
       }
     }
 
@@ -772,9 +789,6 @@ export class DeviceService {
       updatePayload.name = dto.screenName;
     }
 
-    if (dto.ramUsage != null) updatePayload.ramUsagePercent = dto.ramUsage;
-    if (dto.storageFreeMb != null)
-      updatePayload.storageFreeMb = dto.storageFreeMb;
     if (!dto.ipAddress && clientIp) updatePayload.ipAddress = clientIp;
 
     await this.repo.update({ id: device.id }, updatePayload);
@@ -968,6 +982,8 @@ export class DeviceService {
     const queue = sortedTargets.slice(0, 8).map((t) => ({
       id: t.id,
       playlistId: t.playlistId,
+      playlistName: t.playlist?.name,
+      timeSlotName: t.timeSlot?.name ?? 'Cả ngày',
       priority: t.priority,
       isActive: validTargets.some((vt) => vt.id === t.id),
       startDate: t.startDate,
@@ -1292,6 +1308,8 @@ export class DeviceService {
       await this.playlistTargetRepo.save(finalTargets[i]);
     }
 
+    // Player tải lại hàng đợi ngay sau khi sửa, không được nhận bản cũ trong bộ nhớ đệm
+    await this.resolveContentCache.invalidateDevices([device.id]);
     return { message: 'Thay đổi độ ưu tiên thành công' };
   }
 
@@ -1329,6 +1347,8 @@ export class DeviceService {
       await this.playlistTargetRepo.save(remaining[i]);
     }
 
+    // Player tải lại hàng đợi ngay sau khi sửa, không được nhận bản cũ trong bộ nhớ đệm
+    await this.resolveContentCache.invalidateDevices([device.id]);
     return { message: 'Xóa lịch phát thành công' };
   }
 }

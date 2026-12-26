@@ -5,12 +5,16 @@ import {
   NotFoundException,
 } from '@nestjs/common';
 import { instanceToPlain } from 'class-transformer';
-import { FindOptionsWhere, ILike } from 'typeorm';
+import { FindOptionsWhere, ILike, In } from 'typeorm';
 import { v4 as uuidv4 } from 'uuid';
 import { EActionLogEnum, EApprovalStatusEnum } from '~/common/enums';
 import { IdDto, PaginationDto, UserDto } from '~/dto';
 import { PlaylistEntity } from '~/entities';
-import { LayoutRepository, PlaylistRepository } from '~/repositories';
+import {
+  LayoutRepository,
+  PlaylistRepository,
+  UserRepository,
+} from '~/repositories';
 import { ActionLogService } from '../action-log/action-log.service';
 import {
   CreatePlaylistDto,
@@ -25,6 +29,7 @@ export class PlaylistService {
   constructor(
     private readonly repo: PlaylistRepository,
     private readonly layoutRepo: LayoutRepository,
+    private readonly userRepo: UserRepository,
     private readonly actionLogService: ActionLogService,
   ) {}
 
@@ -60,7 +65,65 @@ export class PlaylistService {
       order: { createdAt: 'DESC' },
     });
 
-    return { data: list, total };
+    return { data: await this.attachSummary(list), total };
+  }
+
+  /**
+   * Bổ sung thông tin tóm tắt cho danh sách: số media, ảnh đại diện,
+   * số lịch phát đang bật và tên người tạo.
+   */
+  private async attachSummary(list: PlaylistEntity[]) {
+    if (!list.length) return [];
+    const ids = list.map((p) => p.id);
+    const creatorIds = [...new Set(list.map((p) => p.createdBy).filter(Boolean))];
+
+    const [details, creators] = await Promise.all([
+      this.repo.find({
+        where: { id: In(ids) },
+        relations: {
+          playlistItems: { media: true },
+          playlistTargets: { timeSlot: true },
+        },
+      }),
+      creatorIds.length
+        ? this.userRepo.find({
+            where: { id: In(creatorIds) },
+            select: { id: true, fullName: true, username: true },
+          })
+        : [],
+    ]);
+    const detailById = new Map(details.map((d) => [d.id, d]));
+    const creatorById = new Map(
+      creators.map((u) => [u.id, u.fullName || u.username] as const),
+    );
+
+    return list.map((playlist) => {
+      const detail = detailById.get(playlist.id);
+      const items = [...(detail?.playlistItems ?? [])].sort(
+        (a, b) =>
+          a.zoneId.localeCompare(b.zoneId) || a.sortOrder - b.sortOrder,
+      );
+      const visual = items.find((i) =>
+        ['IMAGE', 'VIDEO'].includes(i.media?.fileType),
+      )?.media;
+      const targets = (detail?.playlistTargets ?? []).filter((t) => t.isActive);
+
+      return {
+        ...playlist,
+        itemCount: items.length,
+        targetCount: targets.length,
+        timeSlots: targets
+          .filter((t) => t.timeSlot)
+          .map((t) => ({
+            startTime: t.timeSlot.startTime,
+            endTime: t.timeSlot.endTime,
+          })),
+        thumbnail: visual
+          ? { fileUrl: visual.fileUrl, fileType: visual.fileType }
+          : null,
+        createdByName: creatorById.get(playlist.createdBy) ?? null,
+      };
+    });
   }
 
   async findById(user: UserDto, data: IdDto) {
@@ -90,7 +153,13 @@ export class PlaylistService {
       );
     }
 
-    return { message: 'Thành công', data: item };
+    const creator = await this.userRepo.findOne({
+      where: { id: item.createdBy },
+      select: { id: true, fullName: true, username: true },
+    });
+    const createdByName = creator?.fullName || creator?.username || null;
+
+    return { message: 'Thành công', data: { ...item, createdByName } };
   }
 
   async create(user: UserDto, dto: CreatePlaylistDto) {

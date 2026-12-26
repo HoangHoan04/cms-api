@@ -1,6 +1,7 @@
 import { Injectable, NotFoundException } from '@nestjs/common';
 import { Between, In, IsNull, LessThan, Not } from 'typeorm';
 import { EDeviceStatusEnum } from '~/common/enums';
+import { toLocalDay } from '~/common/helpers';
 import { configEnv } from '~/config/env';
 import { PaginationDto } from '~/dto';
 import { DeviceEntity } from '~/entities';
@@ -34,7 +35,8 @@ export class DisplayAvailabilityService {
     const to = filter.toDate ? new Date(filter.toDate) : new Date(now);
     to.setHours(23, 59, 59, 999);
 
-    return { from, to };
+    // Phần chưa tới của hôm nay không được tính là thời gian mất kết nối
+    return { from, to: new Date(Math.min(to.getTime(), now.getTime())) };
   }
 
   private async getFilteredDevices(filter: DisplayAvailabilityFilterDto) {
@@ -199,17 +201,21 @@ export class DisplayAvailabilityService {
     const { from, to } = this.parseDateRange(filter);
     const deviceIds = devices.map((d) => d.id);
 
+    // Ngày tính theo giờ Việt Nam, không phụ thuộc múi giờ của cơ sở dữ liệu
+    const localDay =
+      "TO_CHAR(hb.createdAt AT TIME ZONE 'Asia/Ho_Chi_Minh', 'YYYY-MM-DD')";
+
     // Lấy thống kê heartbeat theo từng ngày
     const rawTrend = await this.heartbeatRepo
       .createQueryBuilder('hb')
-      .select("TO_CHAR(hb.createdAt, 'YYYY-MM-DD')", 'date')
+      .select(localDay, 'date')
       .addSelect('COUNT(DISTINCT hb.deviceId)', 'activeDevices')
       .addSelect('AVG(hb.cpuUsage)', 'avgCpu')
       .addSelect('AVG(hb.ramUsage)', 'avgRam')
       .addSelect('AVG(hb.temperature)', 'avgTemp')
       .where('hb.deviceId IN (:...deviceIds)', { deviceIds })
       .andWhere('hb.createdAt BETWEEN :from AND :to', { from, to })
-      .groupBy("TO_CHAR(hb.createdAt, 'YYYY-MM-DD')")
+      .groupBy(localDay)
       .orderBy('date', 'ASC')
       .getRawMany();
 
@@ -229,7 +235,7 @@ export class DisplayAvailabilityService {
     const totalDevices = devices.length;
 
     while (current <= to) {
-      const dateStr = current.toISOString().slice(0, 10);
+      const dateStr = toLocalDay(current);
       const entry = trendMap.get(dateStr);
       const onlineCount = entry ? entry.activeDevices : 0;
       const offlineCount = Math.max(0, totalDevices - onlineCount);
@@ -385,14 +391,16 @@ export class DisplayAvailabilityService {
       : new Date(Date.now() - 24 * 60 * 60 * 1000); // Mặc định 24h gần nhất
     const to = filter.toDate ? new Date(filter.toDate) : now;
 
-    const heartbeats = await this.heartbeatRepo.find({
+    // Lấy các mốc mới nhất, đủ cho một ngày với chu kỳ 5 phút
+    const latest = await this.heartbeatRepo.find({
       where: {
         deviceId,
         createdAt: Between(from, to),
       },
-      order: { createdAt: 'ASC' },
-      take: 200,
+      order: { createdAt: 'DESC' },
+      take: 300,
     });
+    const heartbeats = latest.reverse();
 
     return {
       message: 'Thành công',

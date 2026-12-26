@@ -100,7 +100,49 @@ export class RoleService {
       take: data.take,
     });
 
-    return { data: list, total };
+    const employees = await this.loadEmployeesOfRoles(list.map((r) => r.id));
+    return {
+      data: list.map((role) =>
+        Object.assign(role, { employees: employees.get(role.id) || [] }),
+      ),
+      total,
+    };
+  }
+
+  // Tên nhân viên đang có từng vai trò, để danh sách vai trò không phải gọi thêm
+  private async loadEmployeesOfRoles(roleIds: string[]) {
+    const result = new Map<string, { id: string; fullName: string }[]>();
+    if (!roleIds.length) return result;
+
+    const userRoles = await this.userRoleRepo.find({
+      where: { roleId: In(roleIds) },
+      select: { roleId: true, userId: true },
+    });
+    if (!userRoles.length) return result;
+
+    const users = await this.userRepo.find({
+      where: { id: In(userRoles.map((ur) => ur.userId)), isAdmin: false },
+      select: { id: true, employeeId: true },
+    });
+    const employees = await this.employeeRepo.find({
+      where: {
+        id: In(users.map((u) => u.employeeId).filter(Boolean)),
+        isDeleted: false,
+      },
+      select: { id: true, fullName: true },
+    });
+
+    const employeeById = new Map(employees.map((e) => [e.id, e]));
+    const userById = new Map(users.map((u) => [u.id, u]));
+    for (const { roleId, userId } of userRoles) {
+      const employee = employeeById.get(userById.get(userId)?.employeeId);
+      if (!employee) continue;
+      result.set(roleId, [
+        ...(result.get(roleId) || []),
+        { id: employee.id, fullName: employee.fullName },
+      ]);
+    }
+    return result;
   }
 
   async findById(data: IdDto) {

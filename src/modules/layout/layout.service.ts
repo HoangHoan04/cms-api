@@ -73,6 +73,8 @@ export class LayoutService {
     layout.companyId = user.companyId;
     layout.name = dto.name;
     layout.orientation = dto.orientation;
+    if (dto.width !== undefined) layout.width = dto.width;
+    if (dto.height !== undefined) layout.height = dto.height;
     layout.zonesJson = dto.zonesJson;
     layout.createdBy = user.id;
     layout.createdAt = new Date();
@@ -105,6 +107,8 @@ export class LayoutService {
 
     if (dto.name !== undefined) layout.name = dto.name;
     if (dto.orientation !== undefined) layout.orientation = dto.orientation;
+    if (dto.width !== undefined) layout.width = dto.width;
+    if (dto.height !== undefined) layout.height = dto.height;
     if (dto.zonesJson !== undefined) layout.zonesJson = dto.zonesJson;
     layout.updatedBy = user.id;
     layout.updatedAt = new Date();

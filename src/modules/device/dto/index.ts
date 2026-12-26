@@ -316,6 +316,11 @@ export class FilterDeviceDto {
   @IsUUID()
   branchId?: string;
 
+  @ApiProperty({ description: 'ID nhóm thiết bị', required: false })
+  @IsOptional()
+  @IsUUID()
+  groupId?: string;
+
   @ApiProperty({ description: 'Trạng thái', required: false })
   @IsOptional()
   @IsString()
