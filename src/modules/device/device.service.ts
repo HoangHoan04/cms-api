@@ -201,6 +201,7 @@ export class DeviceService {
       whereCon.deviceCode = ILike(`%${data.where.deviceCode}%`);
     if (data.where?.branchId !== undefined)
       whereCon.branchId = data.where.branchId;
+    if (data.where?.groupId) whereCon.groupId = data.where.groupId;
     if (data.where?.status !== undefined) whereCon.status = data.where.status;
     if ([true, false].includes(data.where?.isDeleted as boolean))
       whereCon.isDeleted = data.where?.isDeleted;

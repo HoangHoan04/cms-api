@@ -1,5 +1,9 @@
 import { Module } from '@nestjs/common';
-import { LayoutRepository, PlaylistRepository } from '~/repositories';
+import {
+  LayoutRepository,
+  PlaylistRepository,
+  UserRepository,
+} from '~/repositories';
 import { TypeOrmExModule } from '~/typeorm';
 import { ActionLogModule } from '../action-log/action-log.module';
 import { PlaylistService } from './playlist.service';
@@ -9,6 +13,7 @@ import { PlaylistService } from './playlist.service';
     TypeOrmExModule.forCustomRepository([
       PlaylistRepository,
       LayoutRepository,
+      UserRepository,
     ]),
     ActionLogModule,
   ],
