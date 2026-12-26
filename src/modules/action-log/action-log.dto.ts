@@ -68,15 +68,17 @@ export class ActionLogCreateDto {
 }
 
 export class ActionLogFilterDto {
-  @ApiProperty({ description: 'ID thực thể bị tác động (UUID)' })
-  @IsNotEmpty()
+  @ApiPropertyOptional({
+    description: 'ID thực thể bị tác động (UUID), bỏ trống để xem toàn hệ thống',
+  })
+  @IsOptional()
   @IsUUID()
-  functionId: string;
+  functionId?: string;
 
-  @ApiProperty({ description: 'Tên bảng / loại thực thể bị tác động' })
-  @IsNotEmpty()
+  @ApiPropertyOptional({ description: 'Tên bảng / loại thực thể bị tác động' })
+  @IsOptional()
   @IsString()
-  functionType: string;
+  functionType?: string;
 
   @ApiPropertyOptional({ description: 'Loại hành động' })
   @IsOptional()
@@ -87,4 +89,19 @@ export class ActionLogFilterDto {
   @IsOptional()
   @IsString()
   createdByName?: string;
+
+  @ApiPropertyOptional({ description: 'Tìm trong mô tả hành động' })
+  @IsOptional()
+  @IsString()
+  description?: string;
+
+  @ApiPropertyOptional({ description: 'Từ ngày (YYYY-MM-DD)' })
+  @IsOptional()
+  @IsString()
+  fromDate?: string;
+
+  @ApiPropertyOptional({ description: 'Đến ngày (YYYY-MM-DD)' })
+  @IsOptional()
+  @IsString()
+  toDate?: string;
 }
