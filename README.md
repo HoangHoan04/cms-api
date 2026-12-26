@@ -1,99 +1,116 @@
 <p align="center">
-  <a href="http://nestjs.com/" target="blank"><img src="https://nestjs.com/img/logo-small.svg" width="120" alt="Nest Logo" /></a>
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset=".github/assets/ledio-dark.svg">
+    <img alt="Ledio" src=".github/assets/ledio.svg" height="64">
+  </picture>
 </p>
 
-[circleci-image]: https://img.shields.io/circleci/build/github/nestjs/nest/master?token=abc123def456
-[circleci-url]: https://circleci.com/gh/nestjs/nest
+<h1 align="center">cms-api</h1>
 
-  <p align="center">A progressive <a href="http://nodejs.org" target="_blank">Node.js</a> framework for building efficient and scalable server-side applications.</p>
-    <p align="center">
-<a href="https://www.npmjs.com/~nestjscore" target="_blank"><img src="https://img.shields.io/npm/v/@nestjs/core.svg" alt="NPM Version" /></a>
-<a href="https://www.npmjs.com/~nestjscore" target="_blank"><img src="https://img.shields.io/npm/l/@nestjs/core.svg" alt="Package License" /></a>
-<a href="https://www.npmjs.com/~nestjscore" target="_blank"><img src="https://img.shields.io/npm/dm/@nestjs/common.svg" alt="NPM Downloads" /></a>
-<a href="https://circleci.com/gh/nestjs/nest" target="_blank"><img src="https://img.shields.io/circleci/build/github/nestjs/nest/master" alt="CircleCI" /></a>
-<a href="https://discord.gg/G7Qnnhy" target="_blank"><img src="https://img.shields.io/badge/discord-online-brightgreen.svg" alt="Discord"/></a>
-<a href="https://opencollective.com/nest#backer" target="_blank"><img src="https://opencollective.com/nest/backers/badge.svg" alt="Backers on Open Collective" /></a>
-<a href="https://opencollective.com/nest#sponsor" target="_blank"><img src="https://opencollective.com/nest/sponsors/badge.svg" alt="Sponsors on Open Collective" /></a>
-  <a href="https://paypal.me/kamilmysliwiec" target="_blank"><img src="https://img.shields.io/badge/Donate-PayPal-ff3f59.svg" alt="Donate us"/></a>
-    <a href="https://opencollective.com/nest#sponsor"  target="_blank"><img src="https://img.shields.io/badge/Support%20us-Open%20Collective-41B883.svg" alt="Support us"></a>
-  <a href="https://twitter.com/nestframework" target="_blank"><img src="https://img.shields.io/twitter/follow/nestframework.svg?style=social&label=Follow" alt="Follow us on Twitter"></a>
+<p align="center">Máy chủ của Ledio: quản lý nội dung, chọn lịch phát cho từng màn hình và nhận dữ liệu từ trình phát.</p>
+
+<p align="center">
+  <a href="https://github.com/HoangHoan04/cms-api/actions/workflows/ci.yml"><img alt="CI" src="https://github.com/HoangHoan04/cms-api/actions/workflows/ci.yml/badge.svg?branch=main"></a>
+  <a href="LICENSE"><img alt="Giấy phép AGPL-3.0" src="https://img.shields.io/badge/gi%E1%BA%A5y_ph%C3%A9p-AGPL--3.0-2447D6"></a>
+  <img alt="NestJS 11" src="https://img.shields.io/badge/NestJS-11-E0234E?logo=nestjs&logoColor=white">
+  <img alt="PostgreSQL" src="https://img.shields.io/badge/PostgreSQL-17-4169E1?logo=postgresql&logoColor=white">
+  <img alt="Node.js 22" src="https://img.shields.io/badge/Node.js-22-5FA04E?logo=nodedotjs&logoColor=white">
 </p>
-  <!--[![Backers on Open Collective](https://opencollective.com/nest/backers/badge.svg)](https://opencollective.com/nest#backer)
-  [![Sponsors on Open Collective](https://opencollective.com/nest/sponsors/badge.svg)](https://opencollective.com/nest#sponsor)-->
 
-## Description
+Ledio là phần mềm quản lý nội dung cho TV, máy chiếu và màn hình ở nhiều chi nhánh. Repo này là phần máy chủ. Muốn dựng cả hệ thống để dùng thật, xem [hướng dẫn tự triển khai](https://github.com/HoangHoan04/cms#tự-triển-khai).
 
-[Nest](https://github.com/nestjs/nest) framework TypeScript starter repository.
+| Repo | Vai trò | Công nghệ |
+| --- | --- | --- |
+| [cms-api](https://github.com/HoangHoan04/cms-api) | Máy chủ REST và Socket.IO | NestJS 11, PostgreSQL, Redis |
+| [cms-admin](https://github.com/HoangHoan04/cms-admin) | Trang quản trị trên trình duyệt | React 19, Vite, Tailwind CSS 4 |
+| [cms-player](https://github.com/HoangHoan04/cms-player) | Trình phát, chạy trong trình duyệt hoặc trong vỏ ứng dụng | React 19, Vite |
+| [cms](https://github.com/HoangHoan04/cms) | Vỏ ứng dụng cho Windows, Linux, Android và hướng dẫn chung | Electron, Kotlin |
 
-## Project setup
+## Chạy trên máy
 
-```bash
-$ npm install
-```
-
-## Compile and run the project
-
-```bash
-# development
-$ npm run start
-
-# watch mode
-$ npm run start:dev
-
-# production mode
-$ npm run start:prod
-```
-
-## Run tests
+Cần Node.js 22.13 trở lên trong nhánh 22, Yarn 1, Docker và một tài khoản [Cloudinary](https://cloudinary.com/).
 
 ```bash
-# unit tests
-$ npm run test
+git clone https://github.com/HoangHoan04/cms-api.git
+cd cms-api
+yarn install
 
-# e2e tests
-$ npm run test:e2e
+docker run -d --name ledio-postgres -e POSTGRES_PASSWORD=postgres \
+  -e POSTGRES_DB=cms-dev -p 127.0.0.1:5432:5432 postgres:17
+docker run -d --name ledio-redis -p 127.0.0.1:6379:6379 redis:7
 
-# test coverage
-$ npm run test:cov
+cp .env.example .env
 ```
 
-## Deployment
-
-When you're ready to deploy your NestJS application to production, there are some key steps you can take to ensure it runs as efficiently as possible. Check out the [deployment documentation](https://docs.nestjs.com/deployment) for more information.
-
-If you are looking for a cloud-based platform to deploy your NestJS application, check out [Mau](https://mau.nestjs.com), our official platform for deploying NestJS applications on AWS. Mau makes deployment straightforward and fast, requiring just a few simple steps:
+Trong `.env`, điền `TYPEORM_PASSWORD="postgres"`, `SYSADMIN_PASSWORD` và ba biến `CLOUDINARY_*`. Sau đó:
 
 ```bash
-$ npm install -g @nestjs/mau
-$ mau deploy
+yarn migration:run
+yarn start:dev
 ```
 
-With Mau, you can deploy your application in just a few clicks, allowing you to focus on building features rather than managing infrastructure.
+Máy chủ chạy ở http://localhost:4300, tài liệu API ở http://localhost:4300/swagger. Đăng nhập tài khoản `admin` bằng giá trị `SYSADMIN_PASSWORD`, rồi làm theo [các bước thiết lập lần đầu](https://github.com/HoangHoan04/cms#5-thiết-lập-lần-đầu). Cơ sở dữ liệu ở đây tên `cms-dev`, không phải `ledio`.
 
-## Resources
+## Cấu hình
 
-Check out a few resources that may come in handy when working with NestJS:
+Mọi biến nằm trong [`.env.example`](.env.example). Các biến cần chú ý:
 
-- Visit the [NestJS Documentation](https://docs.nestjs.com) to learn more about the framework.
-- For questions and support, please visit our [Discord channel](https://discord.gg/G7Qnnhy).
-- To dive deeper and get more hands-on experience, check out our official video [courses](https://courses.nestjs.com/).
-- Deploy your application to AWS with the help of [NestJS Mau](https://mau.nestjs.com) in just a few clicks.
-- Visualize your application graph and interact with the NestJS application in real-time using [NestJS Devtools](https://devtools.nestjs.com).
-- Need help with your project (part-time to full-time)? Check out our official [enterprise support](https://enterprise.nestjs.com).
-- To stay in the loop and get updates, follow us on [X](https://x.com/nestframework) and [LinkedIn](https://linkedin.com/company/nestjs).
-- Looking for a job, or have a job to offer? Check out our official [Jobs board](https://jobs.nestjs.com).
+| Biến | Bắt buộc | Ý nghĩa |
+| --- | --- | --- |
+| `NODE_ENV` | Có | Khác `development` thì tự chạy migration lúc khởi động |
+| `PORT` | Có | Cổng của máy chủ, mặc định trong tệp mẫu là 4300 |
+| `DATABASE_URL`, `TYPEORM_*` | Có | Kết nối PostgreSQL, điền cả hai nhóm cho khớp nhau |
+| `REDIS_HOST`, `REDIS_PORT`, `REDIS_PASSWORD` | Có | Kết nối Redis, mật khẩu để trống nếu Redis không đặt |
+| `CLOUDINARY_*` | Có | Kho lưu tệp. Thiếu thì máy chủ không khởi động |
+| `JWT_SECRET`, `JWT_REFRESH_TOKEN_SECRET` | Có | Ký phiên đăng nhập trang quản trị |
+| `JWT_DEVICE_SECRET` | Nên có | Ký phiên của thiết bị. Để trống thì suy ra từ `JWT_SECRET` |
+| `KEY_SECRET` | Có | Ký phiên quản lý đăng nhập và khóa gọi `/api/scale` |
+| `SYSADMIN_PASSWORD` | Có | Mật khẩu mở được mọi tài khoản |
+| `PAIRING_CODE_TTL_SEC` | Không | Thời hạn mã ghép nối, mặc định 300 giây |
+| `DEVICE_HEARTBEAT_TTL_SEC` | Không | Quá thời gian này không có nhịp thì coi là ngoại tuyến, mặc định 120 giây |
+| `APP_RELEASE_DIR` | Không | Nơi lưu bộ cài trình phát, mặc định `storage/app-releases` |
 
-## Support
+> [!CAUTION]
+> Để trống `SYSADMIN_PASSWORD` thì máy chủ dùng giá trị mặc định nằm công khai trong mã nguồn, và giá trị đó đăng nhập được mọi tài khoản. Không bao giờ để trống, kể cả khi chạy thử trên máy có địa chỉ công khai.
 
-Nest is an MIT-licensed open source project. It can grow thanks to the sponsors and support by the amazing backers. If you'd like to join them, please [read more here](https://docs.nestjs.com/support).
+## Lệnh hay dùng
 
-## Stay in touch
+| Lệnh | Việc làm |
+| --- | --- |
+| `yarn start:dev` | Chạy và tự nạp lại khi sửa mã |
+| `yarn build` rồi `yarn start:prod` | Build và chạy bản đã build |
+| `yarn migration:run` | Chạy migration còn thiếu |
+| `yarn migration:revert` | Lùi một migration |
+| `yarn lint`, `yarn typecheck`, `yarn test` | Kiểm tra trước khi đẩy |
 
-- Author - [Kamil Myśliwiec](https://twitter.com/kammysliwiec)
-- Website - [https://nestjs.com](https://nestjs.com/)
-- Twitter - [@nestframework](https://twitter.com/nestframework)
+## Cấu trúc
 
-## License
+```text
+src/
+├── modules/      Từng nghiệp vụ: device, media, playlist, layout, emergency-broadcast...
+├── entities/     Bảng trong cơ sở dữ liệu
+├── migrations/   Lịch sử thay đổi cơ sở dữ liệu
+├── common/       Hằng số, enum, guard, hàm dùng chung
+├── system/       Interceptor, middleware, pipe
+└── scripts/      Tải video YouTube bằng yt-dlp
+```
 
-Nest is [MIT licensed](https://github.com/nestjs/nest/blob/master/LICENSE).
-# cms-api
+API cho trang quản trị bắt đầu bằng `/api/admin`, API cho trình phát bắt đầu bằng `/api/player`.
+
+Nếu máy có `ffmpeg`, máy chủ tự chuyển mã video tải lên. Muốn nhập video từ YouTube thì chạy `pip install -r src/scripts/requirements.txt`.
+
+## Đóng góp
+
+1. Tạo nhánh từ `main`, sửa và mở pull request.
+2. Viết commit và tiêu đề pull request theo [Conventional Commits](https://www.conventionalcommits.org/): loại bằng tiếng Anh, mô tả bằng tiếng Việt, tối đa 72 ký tự. Ví dụ: `fix(player): giữ âm lượng sau khi khởi động lại`.
+3. Chạy các lệnh kiểm tra ở trên trước khi đẩy lên. CI chạy lại đúng các lệnh đó.
+
+## Giấy phép
+
+Bản quyền © 2026 HoangHoan. Ledio phát hành theo [GNU Affero General Public License phiên bản 3](LICENSE) (AGPL-3.0).
+
+- Bạn được xem, tự triển khai, sửa và phân phối lại mã nguồn.
+- Khi phân phối Ledio, hoặc cho người khác dùng bản bạn đã sửa qua mạng, bạn phải cung cấp mã nguồn của bản đó cho họ theo cùng giấy phép.
+- Phần mềm được cung cấp nguyên trạng, không kèm bảo hành.
+
+Đây chỉ là tóm tắt, nội dung có hiệu lực là tệp [LICENSE](LICENSE).
