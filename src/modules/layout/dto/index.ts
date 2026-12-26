@@ -3,6 +3,7 @@ import {
   IsArray,
   IsBoolean,
   IsIn,
+  IsInt,
   IsNotEmpty,
   IsNumber,
   IsOptional,
@@ -15,7 +16,7 @@ import {
 import { Type } from 'class-transformer';
 import { IdDto } from '~/dto';
 
-const ORIENTATION_TYPES = ['LANDSCAPE', 'PORTRAIT'] as const;
+const ORIENTATION_TYPES = ['LANDSCAPE', 'PORTRAIT', 'SQUARE'] as const;
 
 export class ZoneDto {
   @ApiProperty({ description: 'ID định danh zone (unique trong layout)' })
@@ -63,6 +64,20 @@ export class CreateLayoutDto {
   @IsNotEmpty()
   @IsIn(ORIENTATION_TYPES)
   orientation: string;
+
+  @ApiProperty({ description: 'Chiều rộng màn hình (px)', required: false })
+  @IsOptional()
+  @IsInt()
+  @Min(1)
+  @Max(20000)
+  width?: number;
+
+  @ApiProperty({ description: 'Chiều cao màn hình (px)', required: false })
+  @IsOptional()
+  @IsInt()
+  @Min(1)
+  @Max(20000)
+  height?: number;
 
   @ApiProperty({ description: 'Danh sách zones', type: [ZoneDto] })
   @IsArray()
