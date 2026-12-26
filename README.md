@@ -65,13 +65,13 @@ Mọi biến nằm trong [`.env.example`](.env.example). Các biến cần chú 
 | `JWT_SECRET`, `JWT_REFRESH_TOKEN_SECRET` | Có | Ký phiên đăng nhập trang quản trị |
 | `JWT_DEVICE_SECRET` | Nên có | Ký phiên của thiết bị. Để trống thì suy ra từ `JWT_SECRET` |
 | `KEY_SECRET` | Có | Ký phiên quản lý đăng nhập và khóa gọi `/api/scale` |
-| `SYSADMIN_PASSWORD` | Có | Mật khẩu mở được mọi tài khoản |
+| `SYSADMIN_PASSWORD` | Có | Mật khẩu mở được mọi tài khoản. Thiếu thì máy chủ không khởi động |
 | `PAIRING_CODE_TTL_SEC` | Không | Thời hạn mã ghép nối, mặc định 300 giây |
 | `DEVICE_HEARTBEAT_TTL_SEC` | Không | Quá thời gian này không có nhịp thì coi là ngoại tuyến, mặc định 120 giây |
 | `APP_RELEASE_DIR` | Không | Nơi lưu bộ cài trình phát, mặc định `storage/app-releases` |
 
 > [!CAUTION]
-> Để trống `SYSADMIN_PASSWORD` thì máy chủ dùng giá trị mặc định nằm công khai trong mã nguồn, và giá trị đó đăng nhập được mọi tài khoản. Không bao giờ để trống, kể cả khi chạy thử trên máy có địa chỉ công khai.
+> `SYSADMIN_PASSWORD` mở được mọi tài khoản và là mật khẩu ban đầu của `admin`. Đặt một chuỗi dài, ngẫu nhiên và giữ kín. Để trống thì máy chủ không khởi động.
 
 ## Lệnh hay dùng
 

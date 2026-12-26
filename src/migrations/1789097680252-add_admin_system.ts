@@ -3,8 +3,13 @@ import { MigrationInterface, QueryRunner } from 'typeorm';
 
 export class AddAdminSystem1789097680252 implements MigrationInterface {
   public async up(queryRunner: QueryRunner): Promise<void> {
-    const rawPassword = 'tudo123@';
-    const hashedPassword = await hash(rawPassword, 10);
+    const { SYSADMIN_PASSWORD } = process.env;
+    if (!SYSADMIN_PASSWORD) {
+      throw new Error(
+        'Thiếu SYSADMIN_PASSWORD, cần có để đặt mật khẩu ban đầu cho tài khoản admin',
+      );
+    }
+    const hashedPassword = await hash(SYSADMIN_PASSWORD, 10);
 
     await queryRunner.query(`
       INSERT INTO "users" (
