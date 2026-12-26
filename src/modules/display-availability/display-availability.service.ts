@@ -1,6 +1,7 @@
 import { Injectable, NotFoundException } from '@nestjs/common';
 import { Between, In, IsNull, LessThan, Not } from 'typeorm';
 import { EDeviceStatusEnum } from '~/common/enums';
+import { toLocalDay } from '~/common/helpers';
 import { configEnv } from '~/config/env';
 import { PaginationDto } from '~/dto';
 import { DeviceEntity } from '~/entities';
@@ -199,17 +200,21 @@ export class DisplayAvailabilityService {
     const { from, to } = this.parseDateRange(filter);
     const deviceIds = devices.map((d) => d.id);
 
+    // Ngày tính theo giờ Việt Nam, không phụ thuộc múi giờ của cơ sở dữ liệu
+    const localDay =
+      "TO_CHAR(hb.createdAt AT TIME ZONE 'Asia/Ho_Chi_Minh', 'YYYY-MM-DD')";
+
     // Lấy thống kê heartbeat theo từng ngày
     const rawTrend = await this.heartbeatRepo
       .createQueryBuilder('hb')
-      .select("TO_CHAR(hb.createdAt, 'YYYY-MM-DD')", 'date')
+      .select(localDay, 'date')
       .addSelect('COUNT(DISTINCT hb.deviceId)', 'activeDevices')
       .addSelect('AVG(hb.cpuUsage)', 'avgCpu')
       .addSelect('AVG(hb.ramUsage)', 'avgRam')
       .addSelect('AVG(hb.temperature)', 'avgTemp')
       .where('hb.deviceId IN (:...deviceIds)', { deviceIds })
       .andWhere('hb.createdAt BETWEEN :from AND :to', { from, to })
-      .groupBy("TO_CHAR(hb.createdAt, 'YYYY-MM-DD')")
+      .groupBy(localDay)
       .orderBy('date', 'ASC')
       .getRawMany();
 
@@ -229,7 +234,7 @@ export class DisplayAvailabilityService {
     const totalDevices = devices.length;
 
     while (current <= to) {
-      const dateStr = current.toISOString().slice(0, 10);
+      const dateStr = toLocalDay(current);
       const entry = trendMap.get(dateStr);
       const onlineCount = entry ? entry.activeDevices : 0;
       const offlineCount = Math.max(0, totalDevices - onlineCount);

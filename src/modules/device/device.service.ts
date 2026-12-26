@@ -213,8 +213,29 @@ export class DeviceService {
       take: data.take,
       order: data.order || { createdAt: 'DESC' },
     });
+    const screenshots = await this.loadLatestScreenshots(list.map((d) => d.id));
 
-    return { data: list, total };
+    return {
+      data: list.map((d) => ({
+        ...d,
+        latestScreenshot: screenshots.get(d.id) ?? null,
+      })),
+      total,
+    };
+  }
+
+  /** Ảnh chụp mới nhất của từng thiết bị, lấy bằng một truy vấn */
+  private async loadLatestScreenshots(deviceIds: string[]) {
+    if (!deviceIds.length) return new Map<string, RemoteScreenshotEntity>();
+    const list = await this.screenshotRepo
+      .createQueryBuilder('s')
+      .distinctOn(['s.deviceId'])
+      .where('s.deviceId IN (:...deviceIds)', { deviceIds })
+      .andWhere('s.isDeleted = false')
+      .orderBy('s.deviceId')
+      .addOrderBy('s.createdAt', 'DESC')
+      .getMany();
+    return new Map(list.map((s) => [s.deviceId, s]));
   }
 
   async selectBox() {

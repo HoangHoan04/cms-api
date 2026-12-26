@@ -153,7 +153,13 @@ export class PlaylistService {
       );
     }
 
-    return { message: 'Thành công', data: item };
+    const creator = await this.userRepo.findOne({
+      where: { id: item.createdBy },
+      select: { id: true, fullName: true, username: true },
+    });
+    const createdByName = creator?.fullName || creator?.username || null;
+
+    return { message: 'Thành công', data: { ...item, createdByName } };
   }
 
   async create(user: UserDto, dto: CreatePlaylistDto) {
