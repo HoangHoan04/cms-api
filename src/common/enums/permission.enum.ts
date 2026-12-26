@@ -46,7 +46,7 @@ export const RoleGroup = {
     code: 'layout',
     children: [
       {
-        name: 'Danh sách Layout',
+        name: 'Danh sách bố cục',
         code: 'layout-list',
         controller: '',
         pathWebs: ['/layout-manager'],

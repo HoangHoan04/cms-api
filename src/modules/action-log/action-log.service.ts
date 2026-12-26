@@ -1,10 +1,12 @@
 import { Injectable } from '@nestjs/common';
-import { FindOptionsWhere } from 'typeorm';
+import { Between, FindOptionsWhere, ILike } from 'typeorm';
 import { v4 as uuidv4 } from 'uuid';
 import { PaginationDto } from '~/dto';
 import { ActionLogEntity } from '~/entities';
 import { ActionLogRepository } from '~/repositories';
 import { ActionLogCreateDto, ActionLogFilterDto } from './action-log.dto';
+
+const SECRET_KEYS = /password|secret|token/i;
 
 @Injectable()
 export class ActionLogService {
@@ -21,18 +23,31 @@ export class ActionLogService {
     await this.repo.insert(entities);
   }
 
-  async pagination(data: PaginationDto<ActionLogFilterDto>) {
-    const { skip = 0, take = 10, where } = data;
+  async pagination(body: PaginationDto<ActionLogFilterDto>) {
+    const { skip = 0, take = 10, where = {} } = body;
 
-    const whereCon: FindOptionsWhere<ActionLogEntity> = {
-      functionId: where.functionId,
-      functionType: where.functionType,
-    };
+    const whereCon: FindOptionsWhere<ActionLogEntity> = {};
+    if (where.functionId) {
+      whereCon.functionId = where.functionId;
+    }
+    if (where.functionType) {
+      whereCon.functionType = where.functionType;
+    }
     if (where.actionType) {
       whereCon.actionType = where.actionType;
     }
     if (where.createdByName) {
-      whereCon.createdByName = where.createdByName;
+      whereCon.createdByName = ILike(`%${where.createdByName}%`);
+    }
+    if (where.description) {
+      whereCon.description = ILike(`%${where.description}%`);
+    }
+    if (where.fromDate || where.toDate) {
+      const from = where.fromDate ? new Date(where.fromDate) : new Date(0);
+      const to = where.toDate ? new Date(where.toDate) : new Date();
+      from.setHours(0, 0, 0, 0);
+      to.setHours(23, 59, 59, 999);
+      whereCon.createdAt = Between(from, to);
     }
 
     const [items, total] = await this.repo.findAndCount({
@@ -42,7 +57,23 @@ export class ActionLogService {
       order: { createdAt: 'DESC' },
     });
 
-    return { data: items, total };
+    const data = items.map((item) => ({
+      ...item,
+      oldValue: this.hideSecrets(item.oldValue),
+      newValue: this.hideSecrets(item.newValue),
+    }));
+    return { data, total };
+  }
+
+  /** Giá trị cũ, mới lưu nguyên bản ghi nên có thể kèm mật khẩu đã mã hoá */
+  private hideSecrets(value: unknown): unknown {
+    if (Array.isArray(value)) return value.map((v) => this.hideSecrets(v));
+    if (!value || typeof value !== 'object') return value;
+    return Object.fromEntries(
+      Object.entries(value)
+        .filter(([key]) => !SECRET_KEYS.test(key))
+        .map(([key, v]) => [key, this.hideSecrets(v)]),
+    );
   }
 
   private buildEntity(dto: ActionLogCreateDto): ActionLogEntity {

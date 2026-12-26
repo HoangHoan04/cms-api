@@ -562,10 +562,13 @@ export class PlaylistTargetService {
     if (dto.branchId) whereClause.branchId = dto.branchId;
     if (dto.deviceGroupId) whereClause.deviceGroupId = dto.deviceGroupId;
 
+    // Không truyền điều kiện: trả về mọi lịch của công ty, dùng cho màn hình Lịch phát
     if (Object.keys(whereClause).length === 0) {
-      throw new BadRequestException(
-        'Phải truyền ít nhất một điều kiện tìm kiếm',
-      );
+      whereClause.playlist = {
+        companyId: user.companyId,
+        isDeleted: false,
+        approvalStatus: EApprovalStatusEnum.APPROVED.code,
+      };
     }
 
     const list = await this.targetRepo.find({

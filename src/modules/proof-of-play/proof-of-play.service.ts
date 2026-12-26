@@ -1,5 +1,6 @@
 import { Injectable } from '@nestjs/common';
 import { Between, FindOptionsWhere } from 'typeorm';
+import { toLocalDay } from '~/common/helpers';
 import { PaginationDto } from '~/dto';
 import { ProofOfPlayEntity } from '~/entities';
 import { ProofOfPlayRepository } from '~/repositories';
@@ -110,7 +111,7 @@ export class ProofOfPlayService {
 
     const countByDate = new Map<string, number>();
     for (const item of allItems) {
-      const dateKey = item.playedAt.toISOString().slice(0, 10);
+      const dateKey = toLocalDay(item.playedAt);
       countByDate.set(dateKey, (countByDate.get(dateKey) || 0) + 1);
     }
 

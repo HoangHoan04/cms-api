@@ -261,8 +261,20 @@ export class AuthAdminService {
       isAdmin: user.isAdmin,
       role: user.isAdmin ? 'admin' : 'user',
       isActive: user.status === 'ACTIVE',
+      companyId: user.companyId,
+      branchId: user.branchId,
+      company: await this.getCompanyOfUser(user.id),
     };
     return { data: userSession };
+  }
+
+  private async getCompanyOfUser(userId: string) {
+    const found = await this.userRepository.findOne({
+      where: { id: userId },
+      relations: { company: true },
+      select: { id: true, company: { id: true, name: true } },
+    });
+    return found?.company || null;
   }
 
   getTokenId() {
