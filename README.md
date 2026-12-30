@@ -10,7 +10,6 @@
 <p align="center">Máy chủ của Ledio: quản lý nội dung, chọn lịch phát cho từng màn hình và nhận dữ liệu từ trình phát.</p>
 
 <p align="center">
-  <a href="https://github.com/HoangHoan04/cms-api/actions/workflows/ci.yml"><img alt="CI" src="https://github.com/HoangHoan04/cms-api/actions/workflows/ci.yml/badge.svg?branch=main"></a>
   <a href="LICENSE"><img alt="Giấy phép AGPL-3.0" src="https://img.shields.io/badge/gi%E1%BA%A5y_ph%C3%A9p-AGPL--3.0-2447D6"></a>
   <img alt="NestJS 11" src="https://img.shields.io/badge/NestJS-11-E0234E?logo=nestjs&logoColor=white">
   <img alt="PostgreSQL" src="https://img.shields.io/badge/PostgreSQL-17-4169E1?logo=postgresql&logoColor=white">
@@ -103,7 +102,7 @@ Nếu máy có `ffmpeg`, máy chủ tự chuyển mã video tải lên. Muốn n
 
 1. Tạo nhánh từ `main`, sửa và mở pull request.
 2. Viết commit và tiêu đề pull request theo [Conventional Commits](https://www.conventionalcommits.org/): loại bằng tiếng Anh, mô tả bằng tiếng Việt, tối đa 72 ký tự. Ví dụ: `fix(player): giữ âm lượng sau khi khởi động lại`.
-3. Chạy các lệnh kiểm tra ở trên trước khi đẩy lên. CI chạy lại đúng các lệnh đó.
+3. Chạy các lệnh kiểm tra ở trên trước khi đẩy lên. Repo không chạy CI trên GitHub, nên đây là lần kiểm tra duy nhất trước khi gộp.
 
 ## Giấy phép
 
